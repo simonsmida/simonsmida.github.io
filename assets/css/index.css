@@ -156,6 +156,7 @@ button.site-mark-button[aria-expanded="true"] {
   width: min(calc(100% - 2 * var(--page-gutter)), var(--page));
   margin: 0 auto;
   padding-top: clamp(56px, 10vh, 104px);
+  padding-bottom: 96px;
 }
 
 .index-main {
