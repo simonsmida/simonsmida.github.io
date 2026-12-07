@@ -110,8 +110,8 @@
     function apply(name, { save = true } = {}) {
       const field = fields[name] ? name : Object.keys(fields)[0];
       document.documentElement.dataset.field = field;
-      mark.textContent = fields[field].mark;
-      current.textContent = fields[field].label;
+      if (mark) mark.textContent = fields[field].mark;
+      if (current) current.textContent = fields[field].label;
       menu.querySelectorAll("[data-field-option]").forEach((option) => {
         option.setAttribute("aria-checked", String(option.dataset.fieldOption === field));
       });
@@ -149,36 +149,61 @@
 
   /* ---- Hover previews ---------------------------------------------------- */
 
-  /* Lists stay text-only. On wide screens with a pointer, an entry's image
-     appears in the left margin beside the row being hovered. */
+  /* Lists stay text-only. On wide screens with a pointer, hovering an entry
+     shows a small card to the right of the column: an article's hero image,
+     title and summary, or a paper's first page. */
   function initializePreviews() {
-    const items = document.querySelectorAll("[data-preview]");
+    const items = [...document.querySelectorAll("[data-preview-title]")];
     const wide = window.matchMedia("(min-width: 1100px) and (hover: hover)");
     if (!items.length) return;
 
-    const frame = document.createElement("figure");
-    frame.className = "work-preview";
-    frame.setAttribute("aria-hidden", "true");
-    const image = document.createElement("img");
-    image.alt = "";
-    frame.append(image);
-    document.body.append(frame);
+    const card = document.createElement("aside");
+    card.className = "preview-card";
+    card.setAttribute("aria-hidden", "true");
+    card.innerHTML = '<div class="preview-card-media"><img alt=""></div>'
+      + '<div class="preview-card-body"><p class="preview-card-meta"></p>'
+      + '<p class="preview-card-title"></p><p class="preview-card-text"></p></div>';
+    document.body.append(card);
+    const media = card.querySelector(".preview-card-media");
+    const image = card.querySelector("img");
+    const parts = ["meta", "title", "text"].map((name) => [name, card.querySelector(`.preview-card-${name}`)]);
 
+    /* Warm the cache so the image is ready by the time a row is hovered. */
+    items.forEach((item) => {
+      if (item.dataset.previewImage) new Image().src = item.dataset.previewImage;
+    });
+
+    let hideTimer = 0;
     const show = (item) => {
       if (!wide.matches) return;
-      image.src = item.dataset.preview;
-      const rect = item.getBoundingClientRect();
-      frame.style.top = `${rect.top + rect.height / 2}px`;
-      frame.style.left = `${item.closest(".index-main").getBoundingClientRect().left}px`;
-      frame.classList.add("is-visible");
+      window.clearTimeout(hideTimer);
+      const { previewImage, previewKind } = item.dataset;
+      media.hidden = !previewImage;
+      if (previewImage) image.src = previewImage;
+      card.dataset.kind = previewKind || "article";
+      parts.forEach(([name, element]) => {
+        const value = item.dataset[`preview${name[0].toUpperCase()}${name.slice(1)}`] || "";
+        element.textContent = value;
+        element.hidden = !value;
+      });
+
+      const column = item.closest("main").getBoundingClientRect();
+      const row = item.getBoundingClientRect();
+      card.style.left = `${column.right + 40}px`;
+      card.classList.add("is-visible");
+      const height = card.offsetHeight;
+      const top = Math.min(Math.max(16, row.top - 12), window.innerHeight - height - 16);
+      card.style.top = `${top}px`;
     };
-    const hide = () => frame.classList.remove("is-visible");
+    const hide = () => {
+      hideTimer = window.setTimeout(() => card.classList.remove("is-visible"), 60);
+    };
 
     items.forEach((item) => {
       item.addEventListener("pointerenter", () => show(item));
       item.addEventListener("pointerleave", hide);
     });
-    window.addEventListener("scroll", hide, { passive: true });
+    window.addEventListener("scroll", () => card.classList.remove("is-visible"), { passive: true });
   }
 
   /* ---- Startup ----------------------------------------------------------- */

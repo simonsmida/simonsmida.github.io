@@ -1,7 +1,9 @@
 ---
-description: Šimon Šmída is a PhD researcher in computer vision, deep learning, interpretability, and medical AI.
+description: Šimon Šmída is a PhD student at the Czech Technical University in Prague working on AI for biomedical imaging, histopathology foundation models, and interpretability.
 seo_title: Šimon Šmída — Deep Learning, Interpretability & Medical AI
 schema_type: ProfilePage
+redirect_from:
+  - /about.html
 ---
 <!doctype html>
 <html lang="en" data-theme="slate-blue">
@@ -9,18 +11,30 @@ schema_type: ProfilePage
   {% include head.html %}
 </head>
 <body class="index-page">
-  {% include site-header.html nav="home" field=true %}
+  {% include site-header.html nav="about" field=true %}
 
   <div class="index-layout">
-    <main class="index-main" id="main-content">
+    <main class="index-main home-main" id="main-content">
       <h1 class="visually-hidden">Šimon Šmída</h1>
-      <p class="index-intro">I try to understand what neural networks learn. These are notes to myself, and anyone curious.</p>
-      {% include work-list.html show="all" %}
+      <p class="index-intro">Notes to myself, and anyone curious.</p>
+
+      <section class="home-about" aria-label="About">
+        <p>
+          I’m a PhD student at the <a href="https://fit.cvut.cz/en/faculty/people/23657-simon-smida" target="_blank" rel="noopener noreferrer">Czech Technical University in Prague</a>, working on AI for biomedical imaging. My research is in computational histopathology: I study what pathology foundation models learn, and use interpretability methods to make their representations understandable.
+        </p>
+        <ul class="home-links" aria-label="Contact and profiles">
+          <li><a href="mailto:simon.smida@fit.cvut.cz">simon.smida@fit.cvut.cz</a></li>
+          <li><a href="https://github.com/simonsmida" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/šimon-šmída-4b78b19b/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+          <li><a href="https://x.com/kailash_init1" target="_blank" rel="noopener noreferrer">X</a></li>
+        </ul>
+      </section>
+
+      {% include work-list.html show="writing" %}
     </main>
-    {% include side-notes.html %}
   </div>
 
-  {% include site-footer.html field=true %}
+  {% include site-footer.html %}
   {% include scripts.html field=true %}
 </body>
 </html>

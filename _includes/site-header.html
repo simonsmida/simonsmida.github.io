@@ -1,20 +1,28 @@
 {% comment %}
   Shared page chrome. `include.nav` names the current section; `include.field`
-  draws the background field (its picker lives in the footer).
+  draws the background field, and the ✦ beside the name then opens its picker.
 {% endcomment %}
 <a class="skip-link" href="#main-content">Skip to main content</a>
 {% if include.field %}<canvas class="field-canvas" data-field-canvas aria-hidden="true"></canvas>{% endif %}
 
 <header class="site-header">
-  <a class="site-name" href="/"{% if include.nav == "home" %} aria-current="page"{% endif %}>
-    <span class="site-name-mark" aria-hidden="true">✦</span>Šimon Šmída
-  </a>
+  <div class="site-identity">
+    {% if include.field %}
+    <div class="field-picker" data-field-picker>
+      <button class="site-mark-button field-picker-trigger" type="button" data-field-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Choose background field" title="Background field">✦</button>
+      <div class="field-picker-menu" data-field-menu role="menu" aria-label="Background field" hidden></div>
+    </div>
+    {% else %}
+    <span class="site-mark-button" aria-hidden="true">✦</span>
+    {% endif %}
+    <a class="site-name" href="/">Šimon Šmída</a>
+  </div>
 
   <nav aria-label="Primary navigation" data-site-nav>
     <a href="/writing.html"{% if include.nav == "writing" %} aria-current="page"{% endif %}>Writing</a>
     <a href="/research.html"{% if include.nav == "research" %} aria-current="page"{% endif %}>Research</a>
     <a href="/projects.html"{% if include.nav == "projects" %} aria-current="page"{% endif %}>Projects</a>
-    <a href="/about.html"{% if include.nav == "about" %} aria-current="page"{% endif %}>About</a>
+    <a href="/"{% if include.nav == "about" %} aria-current="page"{% endif %}>About</a>
   </nav>
 
   <button class="theme-button" type="button" data-theme-trigger aria-pressed="false" aria-label="Switch to dark mode" title="Switch to dark mode">
