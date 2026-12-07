@@ -6,7 +6,11 @@
 
 :root {
   --column: 620px;
-  --page: 880px;
+  --preview-gap: 56px;
+  --preview-width: 300px;
+  /* The page spans the column plus the preview card beside it, so the header's
+     right edge (theme toggle) lines up with the card's right edge. */
+  --page: calc(var(--column) + var(--preview-gap) + var(--preview-width));
   --page-gutter: 24px;
 }
 
@@ -111,7 +115,7 @@ button.site-mark-button[aria-expanded="true"] {
   flex: none;
   width: 32px;
   height: 32px;
-  margin-right: -6px;
+  margin-right: -7px;
 }
 
 .theme-icon {
@@ -289,7 +293,7 @@ a.work-title:hover {
 .preview-card {
   position: fixed;
   z-index: 70;
-  width: 300px;
+  width: var(--preview-width);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
   border-radius: 10px;

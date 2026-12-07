@@ -206,7 +206,7 @@
       const main = item.closest("main");
       const column = main.getBoundingClientRect();
       const list = main.querySelector(".work-stream, .work-list") || main;
-      card.style.left = `${column.right + 56}px`;
+      card.style.left = `${main.closest(".index-layout").getBoundingClientRect().right - card.offsetWidth}px`;
       card.style.top = `${Math.max(32, list.getBoundingClientRect().top)}px`;
       if (card.classList.contains("is-visible")) {
         card.classList.remove("is-swapping");
