@@ -1,3 +1,4 @@
 # "Currently reading" on the home page. Leave the list empty for the
 # empty-state line. Each entry: title, author, optional url.
-[]
+- title: "Code: The Hidden Language of Computer Hardware and Software"
+  author: Charles Petzold
