@@ -28,5 +28,5 @@
 - title: "U-Net Feature Explorer"
   date: 2025-08-03 00:00:00 +0200
   url: /unet-demo/
-  description: 'Visualizing the architecture and inference of U-Net for cilia tubule segmentation, developed for a <a href="https://bilakniha.cvut.cz/en/predmet8575306.html#gsc.tab=0" target="_blank" rel="noopener noreferrer">CTU visualization course</a>.'
+  description: 'Visualizing the architecture and inference of U-Net for cilia tubule segmentation, developed for the <a href="https://bilakniha.cvut.cz/en/predmet8575306.html#gsc.tab=0" target="_blank" rel="noopener noreferrer">CTU NI-PIV</a> course.'
   preview: /assets/projects/unet/preview.jpg
