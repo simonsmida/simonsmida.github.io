@@ -5,26 +5,28 @@
   date: 2026-10-12 00:00:00 +0200
   url: https://histoviewer.ksi.fit.cvut.cz/
   external: true
-  description: "Inspect features learned by sparse autoencoders from foundation-model embeddings of histology."
+  description: "Custom whole-slide image viewer for my research on sparse autoencoders applied to pathology foundation models."
   preview: /assets/projects/histoviewer/preview.jpg
 - title: "Chaotic Attractors"
   date: 2026-04-08 00:00:00 +0200
   url: https://simonsmida.github.io/vin-attractool/
   external: true
-  description: "Simulate Lorenz, Rössler and other attractors in 3D and see how parameters shape the dynamics."
+  description: 'Interactive simulator and visualizer of various chaotic attractors made for the <a href="https://www.fit.vut.cz/study/course/VIN/.en" target="_blank" rel="noopener noreferrer">VIN</a> computer art course.'
   preview: /assets/projects/attractool/preview.jpg
 - title: "Convolution Visualizer"
+  published: false
   date: 2025-11-14 00:00:00 +0100
   url: /convolution-demo/
   description: "Kernels, padding, stride and feature maps, by manipulating a convolution directly."
   preview: /assets/projects/convolution/preview.jpg
-- title: "Image Interpretability"
+- title: "MNIST Attribution Explorer"
+  published: false
   date: 2024-10-19 00:00:00 +0200
   url: /interpretability-demo/
-  description: "How image classifiers respond to visual evidence, with interactive interpretation methods."
+  description: "Compare six attribution methods on a small CNN trained on MNIST — draw your own digit or inspect held-out and ambiguous test samples."
   preview: /assets/projects/image-interpretability/preview.jpg
 - title: "U-Net Feature Explorer"
   date: 2025-08-03 00:00:00 +0200
   url: /unet-demo/
-  description: "How spatial features change across the encoder, bottleneck, skip connections and decoder."
+  description: 'Visualizing the architecture and inference of U-Net for cilia tubule segmentation, developed for a <a href="https://bilakniha.cvut.cz/en/predmet8575306.html#gsc.tab=0" target="_blank" rel="noopener noreferrer">CTU visualization course</a>.'
   preview: /assets/projects/unet/preview.jpg

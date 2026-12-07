@@ -13,7 +13,7 @@
 {% endif %}
 {% if show == "posts+research" %}
   {% for project in site.data.projects %}
-    {% if project.date %}{% assign stream = stream | push: project %}{% endif %}
+    {% if project.date and project.published != false %}{% assign stream = stream | push: project %}{% endif %}
   {% endfor %}
 {% endif %}
 {% assign stream = stream | sort: "date" | reverse %}
@@ -45,7 +45,7 @@
           <time class="work-date" datetime="{{ item.date | date: '%Y-%m-%d' }}">{{ item.date | date: "%b %-d" }}</time>
         </li>
         {% elsif item.preview %}
-        <li class="work-item work-item--project" data-year="{{ item_year }}" data-preview-image="{{ item.preview }}" data-preview-kind="project" data-preview-title="{{ item.title | escape }}" data-preview-text="{{ item.description | escape }}" data-preview-meta="{% if item.external %}External{% else %}Interactive{% endif %}">
+        <li class="work-item work-item--project" data-year="{{ item_year }}" data-preview-image="{{ item.preview }}" data-preview-kind="project" data-preview-title="{{ item.title | escape }}" data-preview-text="{{ item.description | strip_html | escape }}" data-preview-meta="{% if item.external %}External{% else %}Interactive{% endif %}">
           <a class="work-type work-type--project" href="/projects.html">project</a>
           <a class="work-title" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>
           <time class="work-date" datetime="{{ item.date | date: '%Y-%m-%d' }}">{{ item.date | date: "%b %-d" }}</time>
@@ -105,11 +105,13 @@
 {% if show == "projects" %}
 <ol class="work-list work-list--flat">
   {% for project in site.data.projects %}
-  <li class="work-item" data-preview-image="{{ project.preview }}" data-preview-kind="project" data-preview-title="{{ project.title | escape }}" data-preview-text="{{ project.description | escape }}" data-preview-meta="{% if project.external %}External{% else %}Interactive{% endif %}">
+  {% if project.published != false %}
+  <li class="work-item" data-preview-image="{{ project.preview }}" data-preview-kind="project" data-preview-title="{{ project.title | escape }}" data-preview-text="{{ project.description | strip_html | escape }}" data-preview-meta="{% if project.external %}External{% else %}Interactive{% endif %}">
     <a class="work-title" href="{{ project.url }}" target="_blank" rel="noopener noreferrer">{{ project.title }}</a>
     <span class="work-date">{% if project.external %}↗{% endif %}</span>
     {% if include.describe %}<p class="work-blurb">{{ project.description }}</p>{% endif %}
   </li>
+  {% endif %}
   {% endfor %}
 </ol>
 {% endif %}

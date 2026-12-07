@@ -1,636 +1,1293 @@
 ---
 layout: null
 title: "Convolution Visualizer"
-description: "Build intuition for kernels, padding, stride, and feature maps by manipulating a convolution directly."
+description: "Inspect how a 2D convolution slides a multi-channel filter across an input tensor, multiplies weights element-by-element, and sums into output feature maps."
 ---
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-theme="slate-blue">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   {% include seo.html %}
+  <script>
+    try {
+      if (localStorage.getItem("site-theme") === "midnight-navy") {
+        document.documentElement.dataset.theme = "midnight-navy";
+      }
+    } catch {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..500;1,8..60,400&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <style>
-    :root{
-      --bg:#0b0e14;--fg:#e6e6e6;--muted:#9aa4b2;--border:#2a2f3a;
-      --cell:26px;--gap:4px;--accent:#7c3aed;--accent-2:#22d3ee;
-      --btn:#141927;--btn-hover:#1a2030;--btn-active:#121826;
-      --filter:#60a5fa;
+    :root,
+    :root[data-theme="slate-blue"] {
+      color-scheme: light;
+      --paper: #FAF9F6;
+      --surface: #f2f1ec;
+      --surface-cell: rgba(255, 255, 255, .82);
+      --slice-bg: rgba(250, 249, 246, .88);
+      --ink: #243444;
+      --muted: #586978;
+      --subtle: #7c8b99;
+      --line: #dfdfd9;
+      --line-strong: #c6c8c1;
+      --accent: #3f6a87;
+      --filter: #2f6c94;
+      --pos-text: #a65214;
+      --neg-text: #1d648f;
+      --shadow: rgba(35, 52, 68, .12);
+      --cell: 28px;
+      --gap: 3px;
+      --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+      --sans: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
-    *{box-sizing:border-box}
-    html,body{max-width:100%;overflow-x:hidden}
-    body{margin:0;background:var(--bg);color:var(--fg);font-family:ui-sans-serif,system-ui,Segoe UI,Roboto,Inter,Arial;line-height:1.35}
 
-    /* Header */
-    header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;background:linear-gradient(180deg,#0b0e14,#0b0e14f2);z-index:10}
-    header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.2px}
-
-    /* Buttons */
-    .btn{appearance:none;border:1px solid var(--border);background:var(--btn);color:var(--fg);padding:8px 12px;border-radius:10px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 1px 0 #0006 inset,0 8px 16px #00000026;transition:transform .06s ease,background .15s ease,border-color .15s ease,box-shadow .15s ease;text-align:center}
-    .btn:hover{background:var(--btn-hover)}
-    .btn:active{transform:translateY(1px);background:var(--btn-active)}
-    .btn:disabled{opacity:.5;cursor:not-allowed;filter:grayscale(.2)}
-    .btn.primary{background:linear-gradient(180deg,#1b1f2c,#121725);border-color:#2c3344}
-    .btn.primary:hover{background:linear-gradient(180deg,#212739,#171c2d)}
-    .btn.ghost{background:transparent}
-    .btn .icon{font-size:14px;opacity:.9}
-    .btn.w80{width:80px;height:34px}
-
-    /* Layout */
-    .wrap{display:grid;grid-template-columns:340px 1fr}
-    .panel{border-right:1px solid var(--border);padding:12px;overflow:auto}
-    main{display:grid;grid-template-columns:minmax(300px,1fr) minmax(300px,1fr);gap:5px;padding:10px}
-
-    /* Controls */
-    .controls{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-    .control{display:flex;flex-direction:column;gap:6px}
-    .control label{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:8px}
-    .control input,.control select{width:100%;padding:8px 10px;background:#0f131b;border:1px solid var(--border);border-radius:10px;color:#fff;outline:none}
-    .control input:focus,.control select:focus{border-color:#334155;box-shadow:0 0 0 2px #33415555}
-    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-
-    /* Scenes */
-    .scene,.scene *{user-select:none}
-    .scene{position:relative;height:420px;perspective:400px;border:1px dashed var(--border);margin:4px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#0d1118;cursor:grab;overflow:hidden;width:100%}
-    .scene:focus{outline:2px solid #334155}
-    .scene-title{position:absolute;left:8px;top:8px;display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:999px;background:rgba(17,24,39,.7);backdrop-filter:blur(6px);border:1px solid rgba(148,163,184,.2);font-size:12px;color:#e5e7eb}
-    .scene-title .chip{padding:2px 6px;border-radius:999px;border:1px solid var(--border);background:#0f131b;color:#cbd5e1}
-    .cube{position:relative;transform-style:preserve-3d;transition:transform .12s ease;will-change:transform}
-    .slice,.out-slice{position:absolute;left:50%;top:50%;display:grid;gap:var(--gap);padding:6px;border:1px solid var(--border);border-radius:10px;background:rgba(255,255,255,.02);box-shadow:0 8px 24px rgba(0,0,0,.35);transform:translate(-50%,-50%);transition:opacity .15s ease,transform .12s ease,box-shadow .12s ease;cursor:pointer}
-    .out-slice{background:rgba(125,200,255,.04)}
-    .slice.selected,.out-slice.selected{box-shadow:0 10px 28px rgba(0,0,0,.5),0 0 0 1px rgba(125,200,255,.15) inset}
-    .cell{width:var(--cell);height:var(--cell);display:flex;align-items:center;justify-content:center;border:1px solid #1d222d;border-radius:6px;font-size:11px;color:#d1d5db;white-space:nowrap}
-    .cell.hi{outline:2px solid var(--filter);outline-offset:-2px}
-
-    /* Info blocks */
-    .stat{font-size:12px;color:var(--muted)}
-    legend{font-size:12px;color:var(--muted)}
-
-    /* Kernel panel */
-    .kernel-panel{border:1px solid var(--border);border-radius:12px;padding:10px;background:#0f131b;position:relative}
-    .kernel-panel h3{margin:0 0 6px 0;font-size:13px;display:flex;align-items:center;gap:10px}
-    .kernel-badge{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;border:1px solid var(--filter);background:rgba(96,165,250,.08);cursor:pointer;user-select:none}
-    .kernel-badge .sw{width:8px;height:8px;border-radius:50%;background:var(--filter)}
-    .kernel-grid{display:inline-grid;gap:4px;margin:6px;border:1px dashed transparent;padding:8px;border-radius:10px;transition:border-color .12s ease, background .12s ease;min-width:calc(3 * 24px + 2 * 4px + 16px)}
-    .kernel-grid .cell{width:24px;height:24px;font-size:10px;cursor:pointer}
-    .kernel-grid .k-title{grid-column:1 / -1;display:inline-flex;align-items:center;gap:8px;padding:2px 0;cursor:pointer;white-space:nowrap;justify-self:start;width:fit-content}
-    .kernel-grid.interactive:hover{border-color:#334155}
-    .kernel-grid.selected{border-color:var(--filter);background:rgba(96,165,250,.06)}
-
-    /* Small UI bits */
-    .ch-swatch{display:inline-block;width:10px;height:10px;aspect-ratio:1/1;flex:0 0 auto;border-radius:2px;margin-right:6px;vertical-align:middle;border:1px solid rgba(255,255,255,.25);box-sizing:content-box}
-    .ch-title{font-weight:600}
-
-    /* Filter dropdown */
-    .dropdown{position:fixed;z-index:50;background:#0b0f19;border:1px solid var(--border);border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.45);padding:6px;min-width:160px}
-    .dropdown button{width:100%;text-align:left;background:transparent;border:0;color:#e5e7eb;padding:8px 10px;border-radius:8px;cursor:pointer}
-    .dropdown button:hover{background:#111827}
-    .dropdown .rowline{display:flex;align-items:center;gap:8px}
-
-    /* Responsive */
-    @media (max-width:1100px){
-      .wrap{grid-template-columns:1fr}
-      main{grid-template-columns:1fr}
-      .panel{border-right:none;border-bottom:1px solid var(--border)}
+    :root[data-theme="midnight-navy"] {
+      color-scheme: dark;
+      --paper: #12161c;
+      --surface: #182029;
+      --surface-cell: rgba(18, 22, 28, .76);
+      --slice-bg: rgba(18, 22, 28, .82);
+      --ink: #d4dde6;
+      --muted: #93a4b3;
+      --subtle: #6d7f90;
+      --line: #23303d;
+      --line-strong: #324354;
+      --accent: #8cb4d6;
+      --filter: #60a5fa;
+      --pos-text: #fbbf24;
+      --neg-text: #7dd3fc;
+      --shadow: rgba(0, 0, 0, .42);
     }
-    @media (prefers-reduced-motion:reduce){
-      .cube{transition:none}
-      .btn{transition:none}
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      min-height: 100%;
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font: 400 14px/1.55 var(--sans);
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+
+    /* Shell — fits cleanly in one desktop viewport */
+    .wrap {
+      width: min(calc(100% - 48px), 1140px);
+      margin: 0 auto;
+      padding: 12px 0 14px;
+    }
+
+    /* Unified compact header */
+    .hero {
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .hero-copy { display: flex; align-items: baseline; gap: 16px; min-width: 0; flex-wrap: wrap; }
+    .back-link { color: var(--muted); text-decoration: none; font-size: 12.5px; transition: color 140ms ease; }
+    .back-link:hover { color: var(--ink); }
+    .hero h1 {
+      margin: 0;
+      font: 400 22px/1.15 var(--serif);
+      letter-spacing: -.02em;
+    }
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font: italic 400 14.5px/1.3 var(--serif);
+    }
+    .theme-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      display: inline-grid;
+      place-items: center;
+      transition: color 150ms ease, background 150ms ease;
+    }
+    .theme-btn:hover { color: var(--ink); background: color-mix(in srgb, var(--line) 45%, transparent); }
+    .theme-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    :root[data-theme="slate-blue"] .i-sun,
+    :root:not([data-theme="midnight-navy"]) .i-sun { display: none; }
+    :root[data-theme="midnight-navy"] .i-moon { display: none; }
+
+    .playback { display: flex; align-items: center; gap: 6px; flex: none; }
+    .btn {
+      height: 30px;
+      padding: 0 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      background: transparent;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 140ms ease, border-color 140ms ease, opacity 140ms ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface); border-color: var(--ink); }
+    .btn:disabled { opacity: .35; cursor: not-allowed; }
+    .btn.primary {
+      border-color: var(--filter);
+      background: color-mix(in srgb, var(--filter) 12%, transparent);
+    }
+    .btn.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--filter) 20%, transparent); }
+    .btn.ghost { border-color: transparent; color: var(--muted); }
+    .btn.ghost:hover:not(:disabled) { color: var(--ink); background: var(--surface); border-color: transparent; }
+
+    /* Main 2-column layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 232px minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    /* Left control column (clean hairlines, no boxes) */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .section-label {
+      margin: 0 0 7px;
+      color: var(--subtle);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+    .param-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px 10px;
+    }
+    .field { display: flex; flex-direction: column; gap: 3px; }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .field input[type="number"],
+    .field select {
+      width: 100%;
+      height: 27px;
+      padding: 0 7px;
+      border: 1px solid var(--line-strong);
+      border-radius: 5px;
+      background: var(--paper);
+      color: var(--ink);
+      font: 500 12px/1 var(--mono);
+      outline: none;
+      transition: border-color 140ms ease;
+    }
+    .field input[type="number"]:focus,
+    .field select:focus { border-color: var(--filter); }
+    .field input[type="range"] { width: 100%; accent-color: var(--filter); margin: 2px 0 0; }
+    .field.full { grid-column: 1 / -1; }
+
+    .text-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+    }
+    .preset-link {
+      padding: 2px 0;
+      border: 0;
+      border-bottom: 1.5px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: color 130ms ease, border-color 130ms ease;
+    }
+    .preset-link:hover { color: var(--ink); }
+    .preset-link.active { color: var(--ink); border-bottom-color: var(--filter); }
+
+    .formula-block {
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .formula-katex { color: var(--ink); font-size: 12.5px; overflow-x: auto; overflow-y: hidden; padding: 3px 0; }
+    .formula-katex .katex { font-size: .96em; }
+    .formula-warn { color: #c9511f; font-weight: 500; }
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+    }
+    .stat-item { display: flex; flex-direction: column; gap: 1px; }
+    .stat-item span { font-size: 11px; color: var(--subtle); }
+    .stat-item b { font: 600 12.5px/1.2 var(--mono); font-variant-numeric: tabular-nums; color: var(--ink); }
+
+    /* Main stage */
+    .stage { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+    .scenes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .scene-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .scene-bar {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .scene-bar strong { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .scene-bar code { font: 400 11.5px/1 var(--mono); color: var(--subtle); margin-left: 6px; }
+    .reset-view {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--subtle);
+      font-size: 11.5px;
+      text-decoration: underline;
+      text-decoration-color: transparent;
+      text-underline-offset: 2px;
+      transition: color 130ms ease, text-decoration-color 130ms ease;
+    }
+    .reset-view:hover { color: var(--ink); text-decoration-color: currentColor; }
+
+    .scene {
+      position: relative;
+      height: 284px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      perspective: 720px;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .scene.dragging { cursor: grabbing; }
+    .scene-caption { font-size: 11.5px; color: var(--subtle); }
+
+    .cube { position: relative; transform-style: preserve-3d; will-change: transform; }
+    .slice {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      display: grid;
+      gap: var(--gap);
+      padding: 6px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      background: var(--slice-bg);
+      box-shadow: 0 10px 24px var(--shadow);
+      transform-origin: center;
+      transition: opacity 160ms ease, border-color 160ms ease;
+    }
+    .slice.is-dim { opacity: .22; }
+    .slice.is-selected { border-color: color-mix(in srgb, var(--filter) 70%, transparent); }
+    .slice-tag {
+      position: absolute;
+      top: -17px;
+      left: 2px;
+      font: 600 10px/1 var(--mono);
+      color: var(--subtle);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .cell {
+      width: var(--cell);
+      height: var(--cell);
+      display: grid;
+      place-items: center;
+      border: 1px solid color-mix(in srgb, var(--line-strong) 75%, transparent);
+      border-radius: 4px;
+      background: var(--surface-cell);
+      font: 500 10.5px/1 var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 110ms ease;
+    }
+    .cell:hover { border-color: var(--ink); }
+    .cell.is-pad {
+      border-style: dashed;
+      border-color: var(--line-strong);
+      background: transparent !important;
+      color: var(--subtle);
+      cursor: default;
+    }
+    .cell.is-rf {
+      outline: 2px solid var(--filter);
+      outline-offset: -2px;
+      font-weight: 700;
+    }
+    .cell.is-active-out {
+      outline: 2px solid var(--filter);
+      outline-offset: -2px;
+      background: color-mix(in srgb, var(--filter) 20%, var(--paper)) !important;
+      font-weight: 700;
+    }
+    .cell.is-future { opacity: .4; }
+
+    /* Bottom inspector (hairline-separated, no nested cards) */
+    .inspector {
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+    .insp-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .insp-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .insp-head h2 { margin: 0; font: 500 15px/1.2 var(--serif); color: var(--ink); }
+    .insp-sub { font-size: 11.5px; color: var(--subtle); }
+
+    .filter-tabs { display: flex; gap: 14px; }
+    .ftab {
+      padding: 0 0 8px;
+      margin-bottom: -9px;
+      border: 0;
+      border-bottom: 1.5px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font: 500 12px/1 var(--mono);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: color 130ms ease, border-color 130ms ease;
+    }
+    .ftab:hover { color: var(--ink); }
+    .ftab.active { color: var(--ink); border-bottom-color: var(--filter); }
+    .swatch { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+
+    .kernels-wrap { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-start; }
+    .k-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 6px 8px 8px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      transition: border-color 130ms ease, background 130ms ease;
+    }
+    .k-box.selected {
+      border-color: color-mix(in srgb, var(--filter) 45%, var(--line));
+      background: color-mix(in srgb, var(--filter) 5%, transparent);
+    }
+    .k-box-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font: 600 11px/1 var(--mono);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .k-grid { display: grid; gap: 3px; }
+    .k-input {
+      width: 40px;
+      height: 26px;
+      padding: 0 2px;
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      background: var(--paper);
+      color: var(--ink);
+      text-align: center;
+      font: 500 11.5px/1 var(--mono);
+      outline: none;
+    }
+    .k-input:focus { border-color: var(--filter); }
+
+    .bias-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .bias-row input {
+      width: 64px;
+      height: 26px;
+      padding: 0 6px;
+      border: 1px solid var(--line-strong);
+      border-radius: 5px;
+      background: var(--paper);
+      color: var(--ink);
+      font: 500 12px/1 var(--mono);
+      text-align: center;
+    }
+
+    /* Dot-product inspector */
+    .dot-layout {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .prod-grid { display: grid; gap: 4px; }
+    .prod-cell {
+      min-width: 64px;
+      padding: 5px 4px;
+      border-radius: 5px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      text-align: center;
+      font-family: var(--mono);
+    }
+    .prod-cell.is-pad { opacity: .55; border-style: dashed; background: transparent; }
+    .prod-expr { font-size: 10px; color: var(--subtle); white-space: nowrap; }
+    .prod-val { font-size: 12px; font-weight: 600; color: var(--ink); margin-top: 2px; }
+    .prod-val.pos { color: var(--pos-text); }
+    .prod-val.neg { color: var(--neg-text); }
+
+    .sum-list { display: flex; flex-direction: column; gap: 2px; }
+    .sum-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 8px;
+      border-radius: 5px;
+      font: 500 12px/1.2 var(--mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 120ms ease, color 120ms ease;
+    }
+    .sum-row:hover { background: var(--surface); color: var(--ink); }
+    .sum-row.active { background: color-mix(in srgb, var(--filter) 12%, transparent); color: var(--ink); font-weight: 600; }
+    .sum-row.is-bias { cursor: default; }
+    .sum-row.is-bias:hover { background: transparent; color: var(--muted); }
+    .sum-total {
+      margin-top: 6px;
+      padding: 8px 8px 0;
+      border-top: 1px solid var(--line-strong);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      font: 600 12.5px/1.2 var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .sum-total strong { color: var(--filter); font-size: 15px; }
+
+    @media (max-width: 1040px) {
+      .layout { grid-template-columns: 1fr; gap: 28px; }
+      .inspector { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 760px) {
+      .wrap { width: calc(100% - 32px); }
+      .scenes { grid-template-columns: 1fr; }
+      .scene { height: 310px; }
+      .dot-layout { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <header>
-    <h1>Convolution Visualizer</h1>
-    <div class="row" role="group" aria-label="Playback controls">
-      <button id="btnStep" class="btn w80" type="button" title="Advance one output position">Step</button>
-      <button id="btnPlay" class="btn primary w80" type="button" title="Play / pause">Play</button>
-      <button id="btnReset" class="btn ghost w80" type="button" title="Reset cursor to (0,0)">Reset</button>
-    </div>
-  </header>
-
   <div class="wrap">
-    <aside class="panel" aria-label="Controls">
-      <div class="section">
-        <div class="controls">
-          <div class="control"><label for="inpH">Height</label><input id="inpH" type="number" min="2" max="64" value="6" /></div>
-          <div class="control"><label for="inpW">Width</label><input id="inpW" type="number" min="2" max="64" value="6" /></div>
-          <div class="control"><label for="inpCin">C_in</label><input id="inpCin" type="number" min="1" max="32" value="3" /></div>
-          <div class="control"><label for="inpCout">C_out</label><input id="inpCout" type="number" min="1" max="32" value="3" /></div>
-          <div class="control"><label for="inpK">Kernel k</label><input id="inpK" type="number" min="1" max="31" value="3" /></div>
-          <div class="control"><label for="inpS">Stride</label><input id="inpS" type="number" min="1" max="16" value="1" /></div>
-          <div class="control"><label for="inpP">Padding</label><input id="inpP" type="number" min="0" max="32" value="0" /></div>
-          <div class="control"><label for="inpBias">Bias</label><select id="inpBias"><option value="1" selected>Yes</option><option value="0">No</option></select></div>
-          <div class="control" style="grid-column:1/-1"><label for="inpGap">Channel gap (Z px)</label><input id="inpGap" type="range" min="8" max="80" step="1" value="40" /></div>
+    <header class="hero">
+      <div class="hero-copy">
+        <a class="back-link" href="/projects.html">← Projects</a>
+        <h1>Convolution Visualizer</h1>
+        <p>Click any output cell to trace its padded receptive field and element-wise sum.</p>
+      </div>
+      <div class="playback" role="group" aria-label="Playback">
+        <button id="btnPrev" class="btn" type="button" title="Previous (←)">Prev</button>
+        <button id="btnPlay" class="btn primary" type="button" title="Play / Pause (Space)">Play</button>
+        <button id="btnNext" class="btn" type="button" title="Next (→)">Next</button>
+        <button id="btnReset" class="btn ghost" type="button" title="Reset to (0, 0)">Reset</button>
+        <select id="selSpeed" class="btn" aria-label="Playback speed">
+          <option value="700">0.5×</option>
+          <option value="350" selected>1×</option>
+          <option value="150">2×</option>
+        </select>
+        <button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle color theme" title="Toggle light / dark">
+          <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.8"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+          <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" aria-label="Parameters">
+        <div>
+          <h2 class="section-label">Parameters</h2>
+          <div class="param-grid">
+            <div class="field"><label for="inpH">Height (H)</label><input id="inpH" type="number" min="2" max="12" value="5" /></div>
+            <div class="field"><label for="inpW">Width (W)</label><input id="inpW" type="number" min="2" max="12" value="5" /></div>
+            <div class="field"><label for="inpCin">C_in</label><input id="inpCin" type="number" min="1" max="6" value="3" /></div>
+            <div class="field"><label for="inpCout">C_out</label><input id="inpCout" type="number" min="1" max="6" value="3" /></div>
+            <div class="field"><label for="inpK">Kernel (k)</label><input id="inpK" type="number" min="1" max="5" value="3" /></div>
+            <div class="field"><label for="inpS">Stride (s)</label><input id="inpS" type="number" min="1" max="4" value="1" /></div>
+            <div class="field"><label for="inpP">Padding (p)</label><input id="inpP" type="number" min="0" max="3" value="1" /></div>
+            <div class="field"><label for="inpBias">Bias</label><select id="inpBias"><option value="1" selected>Yes</option><option value="0">No</option></select></div>
+            <div class="field full">
+              <label for="inpGap"><span>3D layer spacing</span><span id="gapVal">34px</span></label>
+              <input id="inpGap" type="range" min="10" max="70" step="1" value="34" />
+            </div>
+          </div>
         </div>
-        <div class="row" style="margin-top:10px">
-          <button id="btnRandomize" class="btn" type="button" title="Randomize input tensor">Randomize Input</button>
-          <button id="btnRandomK" class="btn" type="button" title="Randomize kernels & biases">Randomize Kernels</button>
+
+        <div>
+          <h2 class="section-label">Input Pattern</h2>
+          <div class="text-presets" id="inputPresets">
+            <button class="preset-link active" type="button" data-input="edge">Edge</button>
+            <button class="preset-link" type="button" data-input="cross">Cross</button>
+            <button class="preset-link" type="button" data-input="corner">Corner</button>
+            <button class="preset-link" type="button" data-input="gradient">Gradient</button>
+            <button class="preset-link" type="button" data-input="random">Random</button>
+          </div>
         </div>
-      </div>
 
-      <div class="section stat" id="stats" aria-live="polite"></div>
-      <div class="section" id="breakdown"></div>
-    </aside>
+        <div>
+          <h2 class="section-label">Kernel Preset</h2>
+          <div class="text-presets" id="kernelPresets">
+            <button class="preset-link" type="button" data-kernel="vEdge">Vert Edge</button>
+            <button class="preset-link" type="button" data-kernel="hEdge">Horiz Edge</button>
+            <button class="preset-link" type="button" data-kernel="sharpen">Sharpen</button>
+            <button class="preset-link" type="button" data-kernel="blur">Box Blur</button>
+            <button class="preset-link" type="button" data-kernel="identity">Identity</button>
+            <button class="preset-link" type="button" data-kernel="random">Random</button>
+          </div>
+        </div>
 
-    <main>
-      <!-- Row 1: input + output -->
-      <div class="scene" id="inputScene" tabindex="0" aria-label="Input tensor">
-        <div class="scene-title"><strong>Input tensor</strong><span class="chip" id="inputDims"></span></div>
-        <div id="inputCube" class="cube"></div>
-      </div>
+        <div class="formula-block" id="formulaCard" aria-live="polite"></div>
+      </aside>
 
-      <div class="scene" id="outputScene" tabindex="0" aria-label="Output tensor">
-        <div class="scene-title"><strong>Output tensor</strong><span class="chip" id="outputDims"></span></div>
-        <div id="outCube" class="cube"></div>
-      </div>
+      <main class="stage">
+        <div class="scenes">
+          <div class="scene-col">
+            <div class="scene-bar">
+              <div><strong>Input tensor</strong><code id="inputDims"></code></div>
+              <button class="reset-view" id="btnResetView" type="button">Reset view</button>
+            </div>
+            <div class="scene" id="inputScene" aria-label="Input tensor 3D view">
+              <div class="cube" id="inputCube"></div>
+            </div>
+            <div class="scene-caption">Drag to orbit · Scroll to zoom · Click a cell to edit</div>
+          </div>
 
-      <!-- Row 2: kernel values, spanning both columns -->
-      <div class="section kernel-panel" style="grid-column:1 / -1">
-        <h3>
-          Kernel values (selected filter)
-          <span class="kernel-badge" id="filterBadge" title="Click to change filter" role="button" tabindex="0" aria-haspopup="listbox">
-            <span class="sw"></span><span id="filterName">Filter 0</span>
-          </span>
-        </h3>
-        <div id="kernelValues"></div>
-      </div>
-    </main>
+          <div class="scene-col">
+            <div class="scene-bar">
+              <div><strong>Output tensor</strong><code id="outputDims"></code></div>
+            </div>
+            <div class="scene" id="outputScene" aria-label="Output tensor 3D view">
+              <div class="cube" id="outCube"></div>
+            </div>
+            <div class="scene-caption">Click any output cell to inspect its receptive field &amp; math</div>
+          </div>
+        </div>
+
+        <div class="inspector">
+          <section class="insp-col" aria-label="Filter weights">
+            <div class="insp-head">
+              <h2>Filter Weights &amp; Bias</h2>
+              <div class="filter-tabs" id="filterTabs"></div>
+            </div>
+            <div class="kernels-wrap" id="kernelValues"></div>
+            <div class="bias-row" id="biasRow"></div>
+          </section>
+
+          <section class="insp-col" aria-label="Element-wise computation">
+            <div class="insp-head">
+              <h2 id="breakdownTitle">Computation</h2>
+              <span class="insp-sub">Click a channel to inspect its k×k products</span>
+            </div>
+            <div class="dot-layout">
+              <div class="prod-grid" id="prodGrid"></div>
+              <div class="sum-list" id="sumList"></div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
   </div>
 
-  <!-- Filter dropdown (created once and reused) -->
-  <div id="filterDropdown" class="dropdown" style="display:none"></div>
-
   <script>
-    // Convolution Visualizer — Refactored
-    // Single-file module with clear state + rendering pipeline
     (() => {
       "use strict";
 
-      /*** DOM helpers ***/
       const $ = (id) => document.getElementById(id);
-      const setCSSVar = (name, value) => document.documentElement.style.setProperty(name, value);
+      const COLORS_LIGHT = ["#2f6c94", "#a66316", "#267856", "#6c4ea6", "#b04166", "#1f7a8c"];
+      const COLORS_DARK = ["#60a5fa", "#f59e0b", "#34d399", "#c084fc", "#f472b6", "#22d3ee"];
 
-      /*** Constants ***/
-      const BASE_COLORS = ['#f59e0b','#60a5fa','#34d399','#a78bfa','#22d3ee','#ef4444','#10b981','#f472b6'];
-
-      /*** State (single source of truth) ***/
       const state = {
-        H:6, W:6, Cin:3, Cout:3, k:3, s:1, p:0,
-        bias:1,
-        input:[], kernels:[], biases:[],
-        pos:{i:0,j:0},
-        playing:false, timer:null,
-        selF:0,      // selected output filter
-        selC:null,   // optional selected input channel
-        rotX:-18, rotY:-24,
-        depth:40,    // z-gap in px
-        zoomInput:1,
-        zoomOutput:1
+        H: 5, W: 5, Cin: 3, Cout: 3, k: 3, s: 1, p: 1, bias: 1,
+        inputPreset: "edge",
+        input: [], kernels: [], biases: [], outputs: [],
+        pos: { i: 0, j: 0 },
+        selF: 0, selC: 0, isolateC: null,
+        rotX: -20, rotY: -24,
+        depth: 34, zoomIn: 1, zoomOut: 1,
+        playing: false, timer: null, speedMs: 350
       };
 
-      /*** Math / utils ***/
-      const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
+      let inSliceEls = [], inCellEls = [], outSliceEls = [], outCellEls = [];
+
+      const isDark = () => document.documentElement.dataset.theme === "midnight-navy";
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const fmt = (v) => {
+        const r = Math.round(v * 100) / 100;
+        return Object.is(r, -0) ? "0" : String(r);
+      };
       const dimsOut = () => ({
-        Hout: Math.floor((state.H - state.k + 2*state.p) / state.s) + 1,
-        Wout: Math.floor((state.W - state.k + 2*state.p) / state.s) + 1,
+        Hout: Math.floor((state.H - state.k + 2 * state.p) / state.s) + 1,
+        Wout: Math.floor((state.W - state.k + 2 * state.p) / state.s) + 1
       });
-      const padVal = (arr,i,j)=> (i<0||j<0||i>=arr.length||j>=arr[0].length) ? 0 : arr[i][j];
-      const getFilterColor = (f)=> BASE_COLORS[f % BASE_COLORS.length];
-      const setFilterAccent = ()=>{
-        const col = getFilterColor(state.selF);
-        setCSSVar('--filter', col);
-        $('filterName').textContent = `Filter ${state.selF}`;
-        const badge = $('filterBadge');
-        badge.style.borderColor = col;
-        badge.querySelector('.sw').style.background = col;
+      const filterColor = (f) => (isDark() ? COLORS_DARK : COLORS_LIGHT)[f % 6];
+      const hexRgba = (hex, a) => {
+        const n = parseInt(hex.slice(1), 16);
+        return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
       };
-      const hexToRGBA = (hex, a=1) => {
-        const n = hex.replace('#','');
-        const full = (n.length===3) ? n.split('').map(ch=>ch+ch).join('') : n;
-        const bigint = parseInt(full, 16);
-        const r=(bigint>>16)&255, g=(bigint>>8)&255, b=bigint&255;
-        return `rgba(${r},${g},${b},${a})`;
+      const valBg = (v, maxAbs = 5) => {
+        if (!v) return "";
+        const t = clamp(Math.abs(v) / maxAbs, .12, 1) * (isDark() ? .28 : .2);
+        return v > 0 ? `rgba(217, 119, 6, ${t.toFixed(3)})` : `rgba(37, 134, 189, ${t.toFixed(3)})`;
       };
 
-      // Channel tint: same hue as selected filter, descending alpha per channel
-      const channelAlpha = (c) => {
-        if(state.Cin<=1) return 0.36;
-        const aMax=0.45, aMin=0.10;
-        return aMax - (aMax-aMin)*(c/(state.Cin-1));
-      };
-      const channelTint = (c, baseHex=getFilterColor(state.selF)) => hexToRGBA(baseHex, channelAlpha(c));
+      function fillInput(kind) {
+        state.inputPreset = kind;
+        const { H, W, Cin } = state;
+        state.input = Array.from({ length: Cin }, (_, c) =>
+          Array.from({ length: H }, (_, i) =>
+            Array.from({ length: W }, (_, j) => {
+              if (kind === "edge") return j < Math.floor(W / 2) ? (c === 0 ? 4 : 2) : -2;
+              if (kind === "cross") return (i === Math.floor(H / 2) || j === Math.floor(W / 2)) ? 4 - c : 0;
+              if (kind === "corner") return (i < Math.ceil(H / 2) && j < Math.ceil(W / 2)) ? 4 : -1;
+              if (kind === "gradient") return Math.round(((i + j) / Math.max(1, H + W - 2)) * 8 - 4);
+              return Math.round(Math.random() * 8 - 4);
+            })
+          )
+        );
+      }
 
-      // Conv at specific input top-left (i0,j0) for filter f
-      const convAt = (i0,j0,f) => {
-        let sum=0;
-        for(let c=0;c<state.Cin;c++){
-          for(let di=0;di<state.k;di++){
-            for(let dj=0;dj<state.k;dj++){
-              const ii=i0+di-state.p, jj=j0+dj-state.p;
-              sum += padVal(state.input[c],ii,jj) * state.kernels[f][c][di][dj];
-            }
-          }
+      function makePresetMatrix(kind, k) {
+        const m = Array.from({ length: k }, () => Array(k).fill(0));
+        const mid = Math.floor(k / 2);
+        if (kind === "identity") { m[mid][mid] = 1; return m; }
+        if (kind === "blur") {
+          const v = Math.round((1 / (k * k)) * 100) / 100;
+          return m.map((row) => row.map(() => v));
         }
-        if(state.bias) sum += state.biases[f];
-        return sum;
-      };
-
-      const breakdownAt = (i0,j0,f) => {
-        const part=[]; let tot=0;
-        for(let c=0;c<state.Cin;c++){
-          let cs=0;
-          for(let di=0;di<state.k;di++){
-            for(let dj=0;dj<state.k;dj++){
-              const ii=i0+di-state.p, jj=j0+dj-state.p;
-              cs += padVal(state.input[c],ii,jj)*state.kernels[f][c][di][dj];
-            }
-          }
-          part.push(cs); tot+=cs;
+        if (kind === "vEdge") {
+          for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) m[i][j] = j < mid ? -1 : j > mid ? 1 : 0;
+          return m;
         }
-        if(state.bias) tot+=state.biases[f];
-        return { part, total:tot };
-      };
+        if (kind === "hEdge") {
+          for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) m[i][j] = i < mid ? -1 : i > mid ? 1 : 0;
+          return m;
+        }
+        if (kind === "sharpen") {
+          for (let i = 0; i < k; i++) for (let j = 0; j < k; j++) m[i][j] = (Math.abs(i - mid) + Math.abs(j - mid) === 1) ? -1 : 0;
+          m[mid][mid] = k === 1 ? 1 : 5;
+          return m;
+        }
+        return m.map((row) => row.map(() => Math.round((Math.random() * 2 - 1) * 2) / 2));
+      }
 
-      /*** Random init ***/
-      const randomizeInput = () => {
-        state.input = Array.from({length:state.Cin}, () => (
-          Array.from({length:state.H}, () => (
-            Array.from({length:state.W}, () => Math.round((Math.random()*2-1)*5))
-          ))
-        ));
-      };
-      const randomizeKernels = () => {
-        state.kernels = Array.from({length:state.Cout}, () => (
-          Array.from({length:state.Cin}, () => (
-            Array.from({length:state.k}, () => (
-              Array.from({length:state.k}, () => parseFloat((Math.random()*2-1).toFixed(2)))
-            ))
-          ))
-        ));
-        state.biases = Array.from({length:state.Cout}, () => parseFloat((Math.random()*2-1).toFixed(2)));
-      };
+      function initKernels() {
+        const defaults = ["vEdge", "hEdge", "sharpen", "blur", "identity", "random"];
+        state.kernels = Array.from({ length: state.Cout }, (_, f) =>
+          Array.from({ length: state.Cin }, () => makePresetMatrix(defaults[f % defaults.length], state.k))
+        );
+        state.biases = Array.from({ length: state.Cout }, (_, f) => f === 0 ? 0 : Math.round((f * 0.5 - 0.5) * 10) / 10);
+      }
 
-      /*** Rendering helpers ***/
-      const applyTransforms = () => {
-        $('inputCube').style.transform = `rotateX(${state.rotX}deg) rotateY(${state.rotY}deg) scale(${state.zoomInput})`;
-        $('outCube').style.transform   = `rotateX(${state.rotX}deg) rotateY(${state.rotY}deg) scale(${state.zoomOutput})`;
-      };
+      function applyKernelPreset(kind) {
+        for (let c = 0; c < state.Cin; c++) state.kernels[state.selF][c] = makePresetMatrix(kind, state.k);
+        computeOutputs();
+        refreshOutputValues();
+        renderKernelEditor();
+        renderInspector();
+      }
 
-      const makeGrid = (H,W,cls) => {
-        const d=document.createElement('div');
-        d.className=cls;
-        d.style.gridTemplateColumns=`repeat(${W}, var(--cell))`;
-        d.style.gridTemplateRows=`repeat(${H}, var(--cell))`;
-        return d;
-      };
+      function inputAt(c, r, col) {
+        const i = r - state.p, j = col - state.p;
+        if (i < 0 || j < 0 || i >= state.H || j >= state.W) return { val: 0, pad: true };
+        return { val: state.input[c][i][j], pad: false };
+      }
 
-      const renderInput = () => {
-        const inputCube = $('inputCube');
-        inputCube.innerHTML = '';
+      function computeOutputs() {
+        const { Hout, Wout } = dimsOut();
+        if (Hout <= 0 || Wout <= 0) { state.outputs = []; return; }
+        state.outputs = Array.from({ length: state.Cout }, (_, f) =>
+          Array.from({ length: Hout }, (_, oi) =>
+            Array.from({ length: Wout }, (_, oj) => {
+              const r0 = oi * state.s, c0 = oj * state.s;
+              let sum = state.bias ? state.biases[f] : 0;
+              for (let c = 0; c < state.Cin; c++) {
+                const K = state.kernels[f][c];
+                for (let di = 0; di < state.k; di++) {
+                  for (let dj = 0; dj < state.k; dj++) {
+                    sum += inputAt(c, r0 + di, c0 + dj).val * K[di][dj];
+                  }
+                }
+              }
+              return sum;
+            })
+          )
+        );
+      }
 
-        const i0 = state.pos.i * state.s;
-        const j0 = state.pos.j * state.s;
-        const r0 = i0 - state.p;
-        const c0 = j0 - state.p;
+      function applyTransforms() {
+        $("inputCube").style.transform = `rotateX(${state.rotX}deg) rotateY(${state.rotY}deg) scale(${state.zoomIn})`;
+        $("outCube").style.transform = `rotateX(${state.rotX}deg) rotateY(${state.rotY}deg) scale(${state.zoomOut})`;
+      }
 
-        for(let c=0;c<state.Cin;c++){
-          const sl = makeGrid(state.H, state.W, 'slice');
-          const z = (state.Cin - 1 - c) * state.depth;
-          sl.style.transform = `translate(-50%,-50%) translateZ(${z}px)`;
-          sl.style.borderColor = 'rgba(255,255,255,.12)';
-          sl.dataset.chan = String(c);
+      function applyDepths() {
+        const d = state.depth;
+        inSliceEls.forEach((el, c) => { el.style.transform = `translate(-50%, -50%) translateZ(${((state.Cin - 1) / 2 - c) * d}px)`; });
+        outSliceEls.forEach((el, f) => { el.style.transform = `translate(-50%, -50%) translateZ(${((state.Cout - 1) / 2 - f) * d}px)`; });
+      }
 
-          const hasSel = state.selC !== null;
-          sl.style.opacity = hasSel ? (state.selC===c ? '1' : '0.25') : '1';
-          sl.classList.toggle('selected', state.selC===c);
+      function setAccent() {
+        document.documentElement.style.setProperty("--filter", filterColor(state.selF));
+      }
 
-          sl.addEventListener('click', (e)=>{
-            e.stopPropagation();
-            state.selC = (state.selC===c) ? null : c;
-            draw();
-          });
+      function buildInputDOM() {
+        const cube = $("inputCube");
+        cube.innerHTML = "";
+        inSliceEls = []; inCellEls = [];
+        const Hp = state.H + 2 * state.p, Wp = state.W + 2 * state.p;
+        const cellPx = Hp > 10 || Wp > 10 ? 22 : Hp > 8 || Wp > 8 ? 25 : 28;
+        document.documentElement.style.setProperty("--cell", `${cellPx}px`);
 
-          for(let i=0;i<state.H;i++){
-            for(let j=0;j<state.W;j++){
-              const cell = document.createElement('div');
-              cell.className = 'cell';
+        for (let c = 0; c < state.Cin; c++) {
+          const sl = document.createElement("div");
+          sl.className = "slice";
+          sl.style.gridTemplateColumns = `repeat(${Wp}, var(--cell))`;
+          sl.style.gridTemplateRows = `repeat(${Hp}, var(--cell))`;
+          const tag = document.createElement("span");
+          tag.className = "slice-tag";
+          tag.textContent = `ch ${c}`;
+          sl.appendChild(tag);
 
-              const inPad = (i < state.p || j < state.p || i >= state.H - state.p || j >= state.W - state.p);
-              if(inPad){
-                cell.textContent = '·';
-                cell.style.background = 'rgba(255,255,255,0.03)';
-                cell.style.border = '1px dashed #64748b';
-                cell.style.color = '#64748b';
+          const rows = [];
+          for (let r = 0; r < Hp; r++) {
+            const row = [];
+            for (let col = 0; col < Wp; col++) {
+              const cell = document.createElement("div");
+              cell.className = "cell";
+              const { val, pad } = inputAt(c, r, col);
+              if (pad) {
+                cell.classList.add("is-pad");
+                cell.textContent = "0";
+                cell.title = "Zero padding";
               } else {
-                const v = state.input[c][i][j];
-                cell.textContent = String(v);
-                const a = Math.max(0.04, Math.min(0.22, 0.04 + (v+5)*0.018));
-                cell.style.background = `rgba(255,255,255,${a})`;
+                cell.textContent = fmt(val);
+                cell.style.background = valBg(val);
+                cell.title = `Input[ch=${c}, ${r - state.p}, ${col - state.p}] — click to edit`;
+                cell.addEventListener("click", (e) => {
+                  e.stopPropagation();
+                  const ii = r - state.p, jj = col - state.p;
+                  const next = state.input[c][ii][jj] >= 4 ? -4 : state.input[c][ii][jj] + 2;
+                  state.input[c][ii][jj] = next;
+                  cell.textContent = fmt(next);
+                  cell.style.background = valBg(next);
+                  computeOutputs();
+                  refreshOutputValues();
+                  renderInspector();
+                });
               }
-
-              if(i >= r0 && i < r0+state.k && j >= c0 && j < c0+state.k){
-                cell.classList.add('hi');
-                // Receptive field tint (fill via massive inset shadow keeps border readable)
-                cell.style.boxShadow = `inset 0 0 0 9999px ${channelTint(c)}`;
-              }
-
               sl.appendChild(cell);
+              row.push(cell);
+            }
+            rows.push(row);
+          }
+          inSliceEls.push(sl); inCellEls.push(rows); cube.appendChild(sl);
+        }
+      }
+
+      function buildOutputDOM() {
+        const cube = $("outCube");
+        cube.innerHTML = "";
+        outSliceEls = []; outCellEls = [];
+        const { Hout, Wout } = dimsOut();
+        if (Hout <= 0 || Wout <= 0) return;
+
+        for (let f = 0; f < state.Cout; f++) {
+          const sl = document.createElement("div");
+          sl.className = "slice";
+          sl.style.gridTemplateColumns = `repeat(${Wout}, var(--cell))`;
+          sl.style.gridTemplateRows = `repeat(${Hout}, var(--cell))`;
+          const tag = document.createElement("span");
+          tag.className = "slice-tag";
+          tag.textContent = `F${f}`;
+          tag.style.color = filterColor(f);
+          sl.appendChild(tag);
+
+          const rows = [];
+          for (let oi = 0; oi < Hout; oi++) {
+            const row = [];
+            for (let oj = 0; oj < Wout; oj++) {
+              const cell = document.createElement("div");
+              cell.className = "cell";
+              cell.title = `Filter ${f} · Output (${oi}, ${oj}) — click to inspect`;
+              cell.addEventListener("click", (e) => {
+                e.stopPropagation();
+                stop();
+                state.selF = f;
+                state.pos = { i: oi, j: oj };
+                updateHighlights();
+                renderKernelEditor();
+                renderInspector();
+              });
+              sl.appendChild(cell);
+              row.push(cell);
+            }
+            rows.push(row);
+          }
+          outSliceEls.push(sl); outCellEls.push(rows); cube.appendChild(sl);
+        }
+        refreshOutputValues();
+      }
+
+      function refreshOutputValues() {
+        const { Hout, Wout } = dimsOut();
+        if (Hout <= 0 || Wout <= 0 || !state.outputs.length) return;
+        let maxAbs = 1;
+        for (let f = 0; f < state.Cout; f++)
+          for (let oi = 0; oi < Hout; oi++)
+            for (let oj = 0; oj < Wout; oj++)
+              maxAbs = Math.max(maxAbs, Math.abs(state.outputs[f][oi][oj]));
+        for (let f = 0; f < state.Cout; f++)
+          for (let oi = 0; oi < Hout; oi++)
+            for (let oj = 0; oj < Wout; oj++) {
+              const v = state.outputs[f][oi][oj];
+              const cell = outCellEls[f][oi][oj];
+              cell.textContent = fmt(v);
+              cell.style.background = valBg(v, maxAbs);
+            }
+      }
+
+      function updateHighlights() {
+        setAccent();
+        const { Hout, Wout } = dimsOut();
+        const valid = Hout > 0 && Wout > 0;
+        const r0 = state.pos.i * state.s, c0 = state.pos.j * state.s;
+        const col = filterColor(state.selF);
+
+        const Hp = state.H + 2 * state.p, Wp = state.W + 2 * state.p;
+        for (let c = 0; c < state.Cin; c++) {
+          const sl = inSliceEls[c];
+          if (!sl) continue;
+          sl.classList.toggle("is-dim", state.isolateC !== null && state.isolateC !== c);
+          sl.classList.toggle("is-selected", state.selC === c);
+          const alpha = state.Cin <= 1 ? .22 : .24 - .12 * (c / (state.Cin - 1));
+          const tint = hexRgba(col, alpha);
+          for (let r = 0; r < Hp; r++) {
+            for (let j = 0; j < Wp; j++) {
+              const cell = inCellEls[c][r][j];
+              const inRF = valid && r >= r0 && r < r0 + state.k && j >= c0 && j < c0 + state.k;
+              cell.classList.toggle("is-rf", inRF);
+              cell.style.boxShadow = inRF ? `inset 0 0 0 999px ${tint}` : "";
             }
           }
-          inputCube.appendChild(sl);
         }
-      };
 
-      const renderOutputs = () => {
-        const outCube = $('outCube');
-        outCube.innerHTML = '';
-        const d = dimsOut();
-        if(d.Hout <= 0 || d.Wout <= 0) return;
+        const idxCur = valid ? state.pos.i * Wout + state.pos.j : -1;
+        for (let f = 0; f < state.Cout; f++) {
+          const sl = outSliceEls[f];
+          if (!sl) continue;
+          sl.classList.toggle("is-dim", f !== state.selF);
+          sl.classList.toggle("is-selected", f === state.selF);
+          for (let oi = 0; oi < Hout; oi++) {
+            for (let oj = 0; oj < Wout; oj++) {
+              const cell = outCellEls[f][oi][oj];
+              cell.classList.toggle("is-active-out", f === state.selF && oi === state.pos.i && oj === state.pos.j);
+              cell.classList.toggle("is-future", oi * Wout + oj > idxCur);
+            }
+          }
+        }
+      }
 
-        for(let f=0; f<state.Cout; f++){
-          const sl = makeGrid(d.Hout, d.Wout, 'out-slice');
-          sl.style.transform = `translate(-50%,-50%) translateZ(${f*state.depth}px)`;
-          sl.dataset.filter = String(f);
+      function renderTex(el, tex) {
+        if (window.katex) window.katex.render(tex, el, { throwOnError: false });
+        else el.textContent = tex;
+      }
 
-          sl.style.opacity = (state.selF===f ? '1' : '0.65');
-          sl.classList.toggle('selected', state.selF===f);
+      function renderFormula() {
+        const { Hout, Wout } = dimsOut();
+        const valid = Hout > 0 && Wout > 0;
+        const perFilter = state.k * state.k * state.Cin + (state.bias ? 1 : 0);
+        const totalParams = perFilter * state.Cout;
+        const macsPerCell = state.k * state.k * state.Cin;
+        const totalMacs = valid ? macsPerCell * Hout * Wout * state.Cout : 0;
 
-          sl.addEventListener('click', (e)=>{
-            e.stopPropagation();
+        $("inputDims").textContent = `${state.H}×${state.W}×${state.Cin}` + (state.p ? ` (+${state.p} pad)` : "");
+        $("outputDims").textContent = valid ? `${Hout}×${Wout}×${state.Cout}` : "invalid";
+
+        if (!valid) {
+          $("formulaCard").innerHTML = `<div class="formula-warn">Kernel (${state.k}) exceeds padded input (${state.H + 2 * state.p}×${state.W + 2 * state.p}).</div>`;
+          return;
+        }
+        $("formulaCard").innerHTML = `
+          <div class="formula-katex" id="fH"></div>
+          <div class="formula-katex" id="fW"></div>
+          <div class="stat-grid">
+            <div class="stat-item"><span>Params / filter</span><b>${perFilter}</b></div>
+            <div class="stat-item"><span>Total params</span><b>${totalParams}</b></div>
+            <div class="stat-item"><span>MACs / cell</span><b>${macsPerCell}</b></div>
+            <div class="stat-item"><span>Total MACs</span><b>${totalMacs.toLocaleString("en-US")}</b></div>
+          </div>
+        `;
+        renderTex($("fH"), String.raw`H_{\text{out}} = \left\lfloor\frac{${state.H} - ${state.k} + 2\cdot ${state.p}}{${state.s}}\right\rfloor + 1 = ${Hout}`);
+        renderTex($("fW"), String.raw`W_{\text{out}} = \left\lfloor\frac{${state.W} - ${state.k} + 2\cdot ${state.p}}{${state.s}}\right\rfloor + 1 = ${Wout}`);
+      }
+
+      function renderKernelEditor() {
+        const tabs = $("filterTabs");
+        tabs.innerHTML = "";
+        for (let f = 0; f < state.Cout; f++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "ftab" + (f === state.selF ? " active" : "");
+          btn.innerHTML = `<span class="swatch" style="background:${filterColor(f)}"></span>F${f}`;
+          btn.addEventListener("click", () => {
             state.selF = f;
-            draw();
+            updateHighlights();
+            renderKernelEditor();
+            renderInspector();
           });
+          tabs.appendChild(btn);
+        }
 
-          for(let oi=0; oi<d.Hout; oi++){
-            for(let oj=0; oj<d.Wout; oj++){
-              const cell = document.createElement('div');
-              cell.className = 'cell';
+        const wrap = $("kernelValues");
+        wrap.innerHTML = "";
+        for (let c = 0; c < state.Cin; c++) {
+          const box = document.createElement("div");
+          box.className = "k-box" + (state.selC === c ? " selected" : "");
+          const head = document.createElement("div");
+          head.className = "k-box-head";
+          head.innerHTML = `<span class="swatch" style="background:${filterColor(state.selF)};opacity:${1 - c * .15}"></span><span>ch ${c}</span>`;
+          head.title = "Click to inspect channel (click again to isolate in 3D)";
+          head.addEventListener("click", () => {
+            if (state.selC === c) state.isolateC = state.isolateC === c ? null : c;
+            else { state.selC = c; state.isolateC = null; }
+            updateHighlights();
+            renderKernelEditor();
+            renderInspector();
+          });
+          box.appendChild(head);
 
-              const idxCur  = state.pos.i * d.Wout + state.pos.j;
-              const idxThis = oi * d.Wout + oj;
-              let val = '';
-
-              if(idxThis <= idxCur){
-                val = convAt(oi*state.s, oj*state.s, f).toFixed(1);
-              }
-              cell.textContent = val;
-
-              if(oi === state.pos.i && oj === state.pos.j && f === state.selF){
-                cell.classList.add('hi');
-                cell.style.outline = `2px solid var(--filter)`;
-                cell.style.outlineOffset = '-2px';
-                cell.style.fontWeight = 'bold';
-                cell.style.color = 'var(--filter)';
-              }
-
-              sl.appendChild(cell);
+          const grid = document.createElement("div");
+          grid.className = "k-grid";
+          grid.style.gridTemplateColumns = `repeat(${state.k}, 40px)`;
+          for (let di = 0; di < state.k; di++) {
+            for (let dj = 0; dj < state.k; dj++) {
+              const inp = document.createElement("input");
+              inp.type = "number";
+              inp.step = "0.5";
+              inp.className = "k-input";
+              inp.value = fmt(state.kernels[state.selF][c][di][dj]);
+              inp.addEventListener("focus", () => {
+                if (state.selC !== c) { state.selC = c; updateHighlights(); renderInspector(); }
+              });
+              inp.addEventListener("input", () => {
+                const v = parseFloat(inp.value);
+                state.kernels[state.selF][c][di][dj] = Number.isFinite(v) ? v : 0;
+                computeOutputs();
+                refreshOutputValues();
+                renderInspector();
+              });
+              grid.appendChild(inp);
             }
           }
-          outCube.appendChild(sl);
+          box.appendChild(grid);
+          wrap.appendChild(box);
         }
-      };
 
-      const renderStats = () => {
-        const d=dimsOut();
-        const per=state.k*state.k*state.Cin+(state.bias?1:0);
-        const tot=per*state.Cout;
-        const mac=state.k*state.k*state.Cin; // MACs per output position per filter
-        $('stats').innerHTML = `
-          <br>Filter count: <b>${state.Cout}</b>
-          <br>Params per filter: <b>${per}</b>
-          <br>Total params: <b>${tot}</b>
-          <br>MACs: <b>${mac}</b><br>`;
-      };
+        const biasRow = $("biasRow");
+        biasRow.innerHTML = "";
+        if (state.bias) {
+          const lbl = document.createElement("label");
+          lbl.textContent = `Bias b_${state.selF}`;
+          lbl.htmlFor = "biasInput";
+          const inp = document.createElement("input");
+          inp.id = "biasInput";
+          inp.type = "number";
+          inp.step = "0.5";
+          inp.value = fmt(state.biases[state.selF]);
+          inp.addEventListener("input", () => {
+            const v = parseFloat(inp.value);
+            state.biases[state.selF] = Number.isFinite(v) ? v : 0;
+            computeOutputs();
+            refreshOutputValues();
+            renderInspector();
+          });
+          biasRow.append(lbl, inp);
+        } else {
+          biasRow.textContent = "Bias off (0 added)";
+        }
+      }
 
-      const renderBreakdown = () => {
-        const d = dimsOut();
-        if(d.Hout <= 0 || d.Wout <= 0){ $('breakdown').textContent = ''; return; }
+      function renderInspector() {
+        const { Hout, Wout } = dimsOut();
+        const prodGrid = $("prodGrid"), sumList = $("sumList");
+        if (Hout <= 0 || Wout <= 0) {
+          $("breakdownTitle").textContent = "Computation";
+          prodGrid.innerHTML = ""; sumList.innerHTML = "";
+          return;
+        }
 
-        const i0 = state.pos.i * state.s;
-        const j0 = state.pos.j * state.s;
-        const f  = state.selF;
-        const b  = breakdownAt(i0, j0, f);
+        const f = state.selF;
+        const cFocus = clamp(state.selC, 0, state.Cin - 1);
+        const r0 = state.pos.i * state.s, c0 = state.pos.j * state.s;
+        $("breakdownTitle").textContent = `Output[F${f}, ${state.pos.i}, ${state.pos.j}] · ch ${cFocus}`;
 
-        const cont = document.createElement('div');
-        cont.style.fontSize='12px'; cont.style.lineHeight='1.45';
-
-        const header = document.createElement('div');
-        header.innerHTML = `<br><b>Output (oi=${state.pos.i}, oj=${state.pos.j}), filter ${f}</b>`;
-        cont.appendChild(header);
-
-        const list = document.createElement('ul');
-        list.style.margin='6px 0'; list.style.paddingLeft='18px';
-
-        b.part.forEach((v,i)=>{
-          const li=document.createElement('li');
-          const sw=document.createElement('span'); sw.className='ch-swatch'; sw.style.background=channelTint(i); sw.style.borderColor='rgba(255,255,255,.25)';
-          const label=document.createElement('span'); label.className='ch-title'; label.textContent=`ch${i}: `;
-          const val=document.createElement('span'); val.textContent=v.toFixed(2);
-          li.style.color='#cbd5e1'; li.prepend(sw); li.appendChild(label); li.appendChild(val);
-          list.appendChild(li);
-        });
-        cont.appendChild(list);
-
-        const total=document.createElement('div');
-        const totalVal=b.total.toFixed(2);
-        total.innerHTML=`Final total: <b style="color:var(--filter)">${totalVal}</b>`;
-        cont.appendChild(total);
-
-        const br=$('breakdown'); br.innerHTML=''; br.appendChild(cont);
-      };
-
-      const renderKernelValues = () => {
-        const kv=$('kernelValues'); kv.innerHTML=''; if(!state.kernels.length) return;
-
-        for(let c=0;c<state.Cin;c++){
-          const g=document.createElement('div'); g.className='kernel-grid interactive';
-          g.style.gridTemplateColumns=`repeat(${state.k}, 24px)`;
-          g.dataset.chan=String(c);
-          if(state.selC===c) g.classList.add('selected');
-
-          // title row (clickable)
-          const title=document.createElement('div'); title.className='k-title'; title.style.gridColumn=`span ${state.k}`;
-          const sw=document.createElement('span'); sw.className='ch-swatch'; sw.style.background=channelTint(c);
-          const tt=document.createElement('span'); tt.textContent='Channel '+c; tt.style.color='var(--fg)'; tt.style.fontSize='12px';
-          title.appendChild(sw); title.appendChild(tt);
-          title.addEventListener('click', (e)=>{ e.stopPropagation(); toggleChannelPick(c); });
-          g.appendChild(title);
-
-          // weights cells (each click selects that channel)
-          for(let i=0;i<state.k;i++){
-            for(let j=0;j<state.k;j++){
-              const cell=document.createElement('div'); cell.className='cell';
-              cell.textContent=String(state.kernels[state.selF][c][i][j]);
-              cell.style.boxShadow=`inset 0 0 0 9999px ${channelTint(c)}`;
-              cell.addEventListener('click', (e)=>{ e.stopPropagation(); toggleChannelPick(c); });
-              g.appendChild(cell);
-            }
+        prodGrid.innerHTML = "";
+        prodGrid.style.gridTemplateColumns = `repeat(${state.k}, minmax(64px, 1fr))`;
+        const K = state.kernels[f][cFocus];
+        for (let di = 0; di < state.k; di++) {
+          for (let dj = 0; dj < state.k; dj++) {
+            const { val, pad } = inputAt(cFocus, r0 + di, c0 + dj);
+            const w = K[di][dj], prod = val * w;
+            const cell = document.createElement("div");
+            cell.className = "prod-cell" + (pad ? " is-pad" : "");
+            cell.innerHTML = `<div class="prod-expr">${fmt(val)} × ${fmt(w)}</div><div class="prod-val ${prod > 0 ? "pos" : prod < 0 ? "neg" : ""}">${fmt(prod)}</div>`;
+            prodGrid.appendChild(cell);
           }
-          kv.appendChild(g);
         }
-      };
 
-      const toggleChannelPick = (c) => { state.selC = (state.selC===c) ? null : c; draw(); };
+        sumList.innerHTML = "";
+        let total = 0;
+        for (let c = 0; c < state.Cin; c++) {
+          let chSum = 0;
+          const Kc = state.kernels[f][c];
+          for (let di = 0; di < state.k; di++)
+            for (let dj = 0; dj < state.k; dj++)
+              chSum += inputAt(c, r0 + di, c0 + dj).val * Kc[di][dj];
+          total += chSum;
+          const row = document.createElement("div");
+          row.className = "sum-row" + (c === cFocus ? " active" : "");
+          row.innerHTML = `<span>ch ${c} sum</span><span>${chSum >= 0 ? "+" : ""}${fmt(chSum)}</span>`;
+          row.addEventListener("click", () => {
+            state.selC = c;
+            updateHighlights();
+            renderKernelEditor();
+            renderInspector();
+          });
+          sumList.appendChild(row);
+        }
 
-      const renderSceneTitles = () => {
-        const d=dimsOut();
-        $('inputDims').textContent = `${state.H}×${state.W}×(C_in=${state.Cin})`;
-        $('outputDims').textContent = (d.Hout>0 && d.Wout>0) ? `${d.Hout}×${d.Wout}×(C_out=${state.Cout})` : '—';
-      };
+        if (state.bias) {
+          const b = state.biases[f];
+          total += b;
+          const row = document.createElement("div");
+          row.className = "sum-row is-bias";
+          row.innerHTML = `<span>bias b_${f}</span><span>${b >= 0 ? "+" : ""}${fmt(b)}</span>`;
+          sumList.appendChild(row);
+        }
 
-      /*** Draw orchestrator ***/
-      const draw = () => {
-        setFilterAccent();
+        const totEl = document.createElement("div");
+        totEl.className = "sum-total";
+        totEl.innerHTML = `<span>= Output</span><strong>${fmt(total)}</strong>`;
+        sumList.appendChild(totEl);
+      }
+
+      function rebuildAll({ resetInput = false, resetKernels = false } = {}) {
+        state.H = clamp(Math.floor(state.H) || 2, 2, 12);
+        state.W = clamp(Math.floor(state.W) || 2, 2, 12);
+        state.Cin = clamp(Math.floor(state.Cin) || 1, 1, 6);
+        state.Cout = clamp(Math.floor(state.Cout) || 1, 1, 6);
+        state.k = clamp(Math.floor(state.k) || 1, 1, 5);
+        state.s = clamp(Math.floor(state.s) || 1, 1, 4);
+        state.p = clamp(Math.floor(state.p) || 0, 0, 3);
+
+        if (resetInput || !state.input.length) fillInput(state.inputPreset);
+        if (resetKernels || !state.kernels.length) initKernels();
+
+        state.selF = clamp(state.selF, 0, state.Cout - 1);
+        state.selC = clamp(state.selC, 0, state.Cin - 1);
+        state.isolateC = null;
+
+        const { Hout, Wout } = dimsOut();
+        const invalid = Hout <= 0 || Wout <= 0;
+        $("btnPlay").disabled = invalid;
+        $("btnNext").disabled = invalid;
+        $("btnPrev").disabled = invalid;
+        state.pos = { i: 0, j: 0 };
+
+        computeOutputs();
+        buildInputDOM();
+        buildOutputDOM();
+        applyDepths();
         applyTransforms();
-        renderStats();
-        renderInput();
-        renderOutputs();
-        renderKernelValues();
-        renderBreakdown();
-        renderSceneTitles();
-      };
+        renderFormula();
+        updateHighlights();
+        renderKernelEditor();
+        renderInspector();
+      }
 
-      /*** Recompute (on param change) ***/
-      const recompute = () => {
-        state.H=clamp(Math.floor(state.H),2,64);
-        state.W=clamp(Math.floor(state.W),2,64);
-        state.Cin=clamp(Math.floor(state.Cin),1,32);
-        state.Cout=clamp(Math.floor(state.Cout),1,32);
-        state.k=clamp(Math.floor(state.k),1,31);
-        state.s=clamp(Math.floor(state.s),1,16);
-        state.p=clamp(Math.floor(state.p),0,32);
-        const d=dimsOut();
-        const invalid=(d.Hout<=0||d.Wout<=0);
-        $('btnPlay').disabled=invalid; $('btnStep').disabled=invalid;
-        randomizeInput(); randomizeKernels();
-        state.pos={i:0,j:0}; state.selF=0; state.selC=null;
-        draw(); closeFilterDropdown();
-      };
+      function stepBy(delta) {
+        const { Hout, Wout } = dimsOut();
+        if (Hout <= 0 || Wout <= 0) return;
+        const total = Hout * Wout;
+        const idx = clamp(state.pos.i * Wout + state.pos.j + delta, 0, total - 1);
+        state.pos = { i: Math.floor(idx / Wout), j: idx % Wout };
+        updateHighlights();
+        renderInspector();
+        if (delta > 0 && idx === total - 1) stop();
+      }
 
-      /*** Playback ***/
-      const stepOnce = () => {
-        const d=dimsOut(); let {i,j}=state.pos; j+=1;
-        if(j>=d.Wout){j=0;i+=1}
-        if(i>=d.Hout){i=d.Hout-1;j=d.Wout-1;stop()}
-        state.pos={i,j}; draw();
-      };
-      const play = () => {
-        state.playing=true; $('btnPlay').innerHTML='Pause';
-        state.timer=setInterval(()=>{
-          const d=dimsOut();
-          const idx=state.pos.i*d.Wout+state.pos.j;
-          if(idx>=d.Hout*d.Wout-1){stop();return}
-          stepOnce();
-        },400);
-      };
-      const stop = () => { state.playing=false; $('btnPlay').innerHTML='Play'; clearInterval(state.timer); };
-      const toggle = () => { state.playing ? stop() : play(); };
-
-      /*** Interactions ***/
-      const enableDrag = (scene) => {
-        let drag=false,sx=0,sy=0,rx=state.rotX,ry=state.rotY;
-        scene.addEventListener('mousedown',e=>{drag=true;sx=e.clientX;sy=e.clientY;rx=state.rotX;ry=state.rotY;scene.style.cursor='grabbing'});
-        window.addEventListener('mouseup',()=>{drag=false;scene.style.cursor='grab'});
-        window.addEventListener('mousemove',e=>{
-          if(!drag)return;
-          const dx=e.clientX-sx,dy=e.clientY-sy;
-          state.rotY=Math.max(-60,Math.min(60,ry+dx/3));
-          state.rotX=Math.max(-60,Math.min(60,rx-dy/3));
-          applyTransforms();
-        });
-        scene.addEventListener('mouseleave',()=>{drag=false;scene.style.cursor='grab'});
-      };
-
-      const enableWheelZoom = (scene, which) => {
-        const minZ=0.6, maxZ=3.0;
-        scene.addEventListener('wheel',(e)=>{
-          e.preventDefault();
-          const factor = (e.deltaY>0) ? 0.92 : 1.08;
-          if(which==='input'){ state.zoomInput = clamp(state.zoomInput*factor, minZ, maxZ); }
-          else{ state.zoomOutput = clamp(state.zoomOutput*factor, minZ, maxZ); }
-          applyTransforms();
-        }, {passive:false});
-      };
-
-      /*** Filter dropdown ***/
-      const openFilterDropdown = (anchorEl) => {
-        const dd = $('filterDropdown');
-        dd.innerHTML = '';
-        for(let f=0; f<state.Cout; f++){
-          const b = document.createElement('button');
-          b.type='button'; b.setAttribute('role','option');
-          const row = document.createElement('div'); row.className='rowline';
-          const sw = document.createElement('span'); sw.className='ch-swatch'; sw.style.background = hexToRGBA(getFilterColor(f), .45);
-          const txt = document.createElement('span'); txt.textContent = `Filter ${f}`;
-          row.appendChild(sw); row.appendChild(txt);
-          b.appendChild(row);
-          if(f===state.selF) b.style.outline='1px solid var(--filter)';
-          b.addEventListener('click', ()=>{ state.selF = f; draw(); closeFilterDropdown(); });
-          dd.appendChild(b);
+      function play() {
+        const { Hout, Wout } = dimsOut();
+        if (Hout <= 0 || Wout <= 0) return;
+        if (state.pos.i * Wout + state.pos.j >= Hout * Wout - 1) {
+          state.pos = { i: 0, j: 0 };
+          updateHighlights();
+          renderInspector();
         }
+        state.playing = true;
+        $("btnPlay").textContent = "Pause";
+        clearInterval(state.timer);
+        state.timer = setInterval(() => stepBy(1), state.speedMs);
+      }
 
-        const rect = anchorEl.getBoundingClientRect();
-        dd.style.left = `${rect.left}px`;
-        dd.style.top  = `${rect.bottom + 6}px`;
-        dd.style.display = 'block';
+      function stop() {
+        state.playing = false;
+        $("btnPlay").textContent = "Play";
+        clearInterval(state.timer);
+      }
 
-        requestAnimationFrame(()=>{
-          const onDocClick = (e)=>{ if(!dd.contains(e.target) && !anchorEl.contains(e.target)) closeFilterDropdown(); };
-          window.addEventListener('mousedown', onDocClick, { once:true });
+      function bindScene(scene, which) {
+        let dragging = false, sx = 0, sy = 0, rx = 0, ry = 0;
+        scene.addEventListener("pointerdown", (e) => {
+          if (e.target.closest("button") || e.target.closest(".cell")) return;
+          dragging = true; sx = e.clientX; sy = e.clientY;
+          rx = state.rotX; ry = state.rotY;
+          scene.classList.add("dragging");
+          scene.setPointerCapture?.(e.pointerId);
         });
-      };
-      const closeFilterDropdown = () => { $('filterDropdown').style.display='none'; };
+        scene.addEventListener("pointermove", (e) => {
+          if (!dragging) return;
+          state.rotY = clamp(ry + (e.clientX - sx) * .35, -65, 65);
+          state.rotX = clamp(rx - (e.clientY - sy) * .35, -65, 65);
+          applyTransforms();
+        });
+        const end = () => { dragging = false; scene.classList.remove("dragging"); };
+        scene.addEventListener("pointerup", end);
+        scene.addEventListener("pointercancel", end);
+        scene.addEventListener("wheel", (e) => {
+          e.preventDefault();
+          const factor = e.deltaY > 0 ? .92 : 1.08;
+          if (which === "in") state.zoomIn = clamp(state.zoomIn * factor, .55, 2.2);
+          else state.zoomOut = clamp(state.zoomOut * factor, .55, 2.2);
+          applyTransforms();
+        }, { passive: false });
+      }
 
-      /*** Wire up ***/
-      const bindInputs = () => {
-        ['inpH','inpW','inpCin','inpCout','inpK','inpS','inpP','inpBias'].forEach(id=>{
-          $(id).addEventListener('input',()=>{
-            state.H=+$('inpH').value; state.W=+$('inpW').value;
-            state.Cin=+$('inpCin').value; state.Cout=+$('inpCout').value;
-            state.k=+$('inpK').value; state.s=+$('inpS').value;
-            state.p=+$('inpP').value; state.bias=+$('inpBias').value;
-            recompute();
+      function bindUI() {
+        $("themeBtn").addEventListener("click", () => {
+          const next = isDark() ? "slate-blue" : "midnight-navy";
+          document.documentElement.dataset.theme = next;
+          try { localStorage.setItem("site-theme", next); } catch {}
+          buildInputDOM();
+          buildOutputDOM();
+          applyDepths();
+          updateHighlights();
+          renderKernelEditor();
+        });
+
+        const readParams = () => {
+          stop();
+          const prevDims = `${state.H},${state.W},${state.Cin}`;
+          const prevK = `${state.Cin},${state.Cout},${state.k}`;
+          state.H = +$("inpH").value; state.W = +$("inpW").value;
+          state.Cin = +$("inpCin").value; state.Cout = +$("inpCout").value;
+          state.k = +$("inpK").value; state.s = +$("inpS").value;
+          state.p = +$("inpP").value; state.bias = +$("inpBias").value;
+          rebuildAll({
+            resetInput: `${state.H},${state.W},${state.Cin}` !== prevDims,
+            resetKernels: `${state.Cin},${state.Cout},${state.k}` !== prevK
           });
+        };
+        ["inpH", "inpW", "inpCin", "inpCout", "inpK", "inpS", "inpP", "inpBias"].forEach((id) => {
+          $(id).addEventListener("change", readParams);
         });
-        $('btnRandomize').addEventListener('click',()=>{ randomizeInput(); draw(); });
-        $('btnRandomK').addEventListener('click',()=>{ randomizeKernels(); renderKernelValues(); renderBreakdown(); renderOutputs(); renderSceneTitles(); });
-        $('btnStep').addEventListener('click', stepOnce);
-        $('btnPlay').addEventListener('click', toggle);
-        $('btnReset').addEventListener('click',()=>{ state.pos={i:0,j:0}; stop(); draw(); });
-        $('inpGap').addEventListener('input',e=>{ state.depth = +e.target.value; draw(); });
 
-        enableDrag($('inputScene'));
-        enableDrag($('outputScene'));
-        enableWheelZoom($('inputScene'),'input');
-        enableWheelZoom($('outputScene'),'output');
+        $("inpGap").addEventListener("input", (e) => {
+          state.depth = +e.target.value;
+          $("gapVal").textContent = `${state.depth}px`;
+          applyDepths();
+        });
 
-        $('filterBadge').addEventListener('click', (e)=>{ e.stopPropagation(); openFilterDropdown(e.currentTarget); });
-        $('filterBadge').addEventListener('keydown', (e)=>{ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); openFilterDropdown(e.currentTarget); }});
-      };
+        $("inputPresets").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-input]");
+          if (!btn) return;
+          $("inputPresets").querySelectorAll(".preset-link").forEach((b) => b.classList.toggle("active", b === btn));
+          fillInput(btn.dataset.input);
+          rebuildAll({ resetInput: false, resetKernels: false });
+        });
 
-      /*** Sanity checks (non-fatal warnings) ***/
-      const sanityChecks = () => {
-        try{
-          const snapshot=JSON.parse(JSON.stringify(state));
-          state.H=1;state.W=1;state.Cin=1;state.Cout=1;state.k=1;state.s=1;state.p=0;state.bias=1;
-          state.input=[[[2]]];state.kernels=[[[[3]]]];state.biases=[5];
-          const vb=convAt(0,0,0); if(vb!==11) console.warn('Sanity: bias+kernel failed, got',vb);
-          state.H=5;state.W=5;state.k=3;state.s=1;state.p=1;const d1=dimsOut(); if(d1.Hout!==5||d1.Wout!==5) console.warn('Sanity: padding dims failed',d1);
-          Object.assign(state,snapshot);
-        }catch(e){ console.warn('Sanity checks error',e); }
-      };
+        $("kernelPresets").addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-kernel]");
+          if (!btn) return;
+          applyKernelPreset(btn.dataset.kernel);
+        });
 
-      /*** Boot ***/
-      const boot = () => {
-        randomizeInput();
-        randomizeKernels();
-        bindInputs();
-        draw();
-        sanityChecks();
-      };
+        $("btnPrev").addEventListener("click", () => { stop(); stepBy(-1); });
+        $("btnNext").addEventListener("click", () => { stop(); stepBy(1); });
+        $("btnPlay").addEventListener("click", () => state.playing ? stop() : play());
+        $("btnReset").addEventListener("click", () => {
+          stop(); state.pos = { i: 0, j: 0 }; updateHighlights(); renderInspector();
+        });
+        $("selSpeed").addEventListener("change", (e) => {
+          state.speedMs = +e.target.value;
+          if (state.playing) play();
+        });
+        $("btnResetView").addEventListener("click", () => {
+          state.rotX = -20; state.rotY = -24; state.zoomIn = 1; state.zoomOut = 1;
+          applyTransforms();
+        });
 
-      // Start
-      boot();
+        window.addEventListener("keydown", (e) => {
+          if (e.target.matches("input, select, textarea")) return;
+          if (e.code === "Space") { e.preventDefault(); state.playing ? stop() : play(); }
+          else if (e.key === "ArrowRight") { e.preventDefault(); stop(); stepBy(1); }
+          else if (e.key === "ArrowLeft") { e.preventDefault(); stop(); stepBy(-1); }
+        });
+
+        bindScene($("inputScene"), "in");
+        bindScene($("outputScene"), "out");
+      }
+
+      bindUI();
+      rebuildAll({ resetInput: true, resetKernels: true });
+      window.addEventListener("load", renderFormula);
     })();
   </script>
 </body>
