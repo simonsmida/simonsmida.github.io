@@ -1,0 +1,24 @@
+{% comment %}Home page side column: what I'm reading and how to reach me.{% endcomment %}
+<aside class="side-notes" aria-label="Currently reading and contact">
+  <section>
+    <h2>Currently reading</h2>
+    {% if site.data.reading.size > 0 %}
+    <ul>
+      {% for book in site.data.reading %}
+      <li>{% if book.url %}<a href="{{ book.url }}" target="_blank" rel="noopener noreferrer">{{ book.title }}</a>{% else %}<span class="side-title">{{ book.title }}</span>{% endif %}{% if book.author %}<span class="side-meta">{{ book.author }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="side-empty">Between books at the moment.</p>
+    {% endif %}
+  </section>
+  <section>
+    <h2>Contact</h2>
+    <ul>
+      <li><a href="mailto:simon.smida@fit.cvut.cz">simon.smida@fit.cvut.cz</a></li>
+      <li><a href="https://github.com/simonsmida" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/šimon-šmída-4b78b19b/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+      <li><a href="https://x.com/kailash_init1" target="_blank" rel="noopener noreferrer">X</a></li>
+    </ul>
+  </section>
+</aside>
