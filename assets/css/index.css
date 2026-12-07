@@ -80,9 +80,8 @@ button.site-mark-button[aria-expanded="true"] {
 /* Same type as the nav, so the header reads as one line. */
 .site-name {
   color: var(--ink);
-  font: 600 11px/1 var(--sans);
-  letter-spacing: .1em;
-  text-transform: uppercase;
+  font: 600 13px/1 var(--sans);
+  letter-spacing: .005em;
   white-space: nowrap;
 }
 
