@@ -7,8 +7,13 @@
   external: true
   description: "Custom whole-slide image viewer for my research on sparse autoencoders applied to pathology foundation models."
   preview: /assets/projects/histoviewer/preview.jpg
+- title: "U-Net Feature Explorer"
+  date: 2025-08-03 00:00:00 +0200
+  url: /unet-demo/
+  description: 'Visualizing the architecture and inference of U-Net for cilia tubule segmentation, developed for the <a href="https://bilakniha.cvut.cz/en/predmet8575306.html#gsc.tab=0" target="_blank" rel="noopener noreferrer">CTU NI-PIV</a> course.'
+  preview: /assets/projects/unet/preview.jpg
 - title: "Chaotic Attractors"
-  date: 2026-04-08 00:00:00 +0200
+  date: 2025-04-08 00:00:00 +0200
   url: https://simonsmida.github.io/vin-attractool/
   external: true
   description: 'Interactive simulator and visualizer of various chaotic attractors made for the <a href="https://www.fit.vut.cz/study/course/VIN/.en" target="_blank" rel="noopener noreferrer">VIN</a> computer art course.'
@@ -25,8 +30,3 @@
   url: /interpretability-demo/
   description: "Compare six attribution methods on a small CNN trained on MNIST — draw your own digit or inspect held-out and ambiguous test samples."
   preview: /assets/projects/image-interpretability/preview.jpg
-- title: "U-Net Feature Explorer"
-  date: 2025-08-03 00:00:00 +0200
-  url: /unet-demo/
-  description: 'Visualizing the architecture and inference of U-Net for cilia tubule segmentation, developed for the <a href="https://bilakniha.cvut.cz/en/predmet8575306.html#gsc.tab=0" target="_blank" rel="noopener noreferrer">CTU NI-PIV</a> course.'
-  preview: /assets/projects/unet/preview.jpg
