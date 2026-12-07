@@ -147,7 +147,8 @@ button.site-mark-button[aria-expanded="true"] {
   text-align: center;
   font-size: 10.5px;
   line-height: 1.5;
-  letter-spacing: .01em;
+  letter-spacing: normal;
+  text-transform: none;
   color: var(--muted);
   opacity: .6;
 }
@@ -266,10 +267,36 @@ button.site-mark-button[aria-expanded="true"] {
 }
 
 .work-item {
+  position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
-  padding: 7px 0;
+  /* The tint bleeds 12px past the column so the text itself stays aligned. */
+  margin: 0 -12px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  transition: background-color var(--motion-micro) var(--ease-out);
+}
+
+/* The whole row is the link target, not just the title. */
+a.work-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.work-item:has(a.work-title):hover,
+.work-item:has(a.work-title:focus-visible) {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+a.work-title:focus-visible {
+  outline: none;
+}
+
+.work-item:has(a.work-title:focus-visible) {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .work-title {
@@ -281,9 +308,9 @@ button.site-mark-button[aria-expanded="true"] {
   transition: text-decoration-color var(--motion-micro) var(--ease-out), color var(--motion-micro) var(--ease-out);
 }
 
-a.work-title:hover {
+.work-item:hover a.work-title,
+a.work-title:focus-visible {
   color: var(--accent);
-  text-decoration-color: currentColor;
 }
 
 .work-tag {
