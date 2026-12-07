@@ -49,7 +49,7 @@
 {% if show == "projects" %}
 <ol class="work-list work-list--flat">
   {% for project in site.data.projects %}
-  <li class="work-item" data-preview-image="{{ project.thumbnail }}" data-preview-title="{{ project.title | escape }}" data-preview-text="{{ project.description | escape }}" data-preview-meta="{% if project.external %}External{% else %}Interactive{% endif %}">
+  <li class="work-item" data-preview-image="{{ project.preview }}" data-preview-kind="project" data-preview-title="{{ project.title | escape }}" data-preview-text="{{ project.description | escape }}" data-preview-meta="{% if project.external %}External{% else %}Interactive{% endif %}">
     <a class="work-title" href="{{ project.url }}"{% if project.external %} target="_blank" rel="noopener"{% endif %}>{{ project.title }}</a>
     <span class="work-date">{% if project.external %}↗{% endif %}</span>
     {% if include.describe %}<p class="work-blurb">{{ project.description }}</p>{% endif %}

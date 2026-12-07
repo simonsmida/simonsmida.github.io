@@ -413,3 +413,16 @@ a.work-title:hover {
 .preview-card[data-kind="paper"] .preview-card-meta {
   margin: 0;
 }
+
+/* A project shows a screenshot of the running demo. */
+.preview-card[data-kind="project"] {
+  width: 340px;
+}
+
+.preview-card[data-kind="project"] .preview-card-media {
+  aspect-ratio: 16 / 10;
+}
+
+.preview-card[data-kind="project"] .preview-card-media img {
+  object-position: top center;
+}

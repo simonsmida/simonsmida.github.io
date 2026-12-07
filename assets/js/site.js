@@ -164,6 +164,10 @@
       + '<div class="preview-card-body"><p class="preview-card-meta"></p>'
       + '<p class="preview-card-title"></p><p class="preview-card-text"></p></div>';
     document.body.append(card);
+    /* A screenshot that is not there yet leaves the text card on its own. */
+    card.querySelector("img").addEventListener("error", (event) => {
+      event.currentTarget.closest(".preview-card-media").hidden = true;
+    });
     const media = card.querySelector(".preview-card-media");
     const image = card.querySelector("img");
     const parts = ["meta", "title", "text"].map((name) => [name, card.querySelector(`.preview-card-${name}`)]);
@@ -179,7 +183,10 @@
       window.clearTimeout(hideTimer);
       const { previewImage, previewKind } = item.dataset;
       media.hidden = !previewImage;
-      if (previewImage) image.src = previewImage;
+      if (previewImage) {
+        image.hidden = false;
+        image.src = previewImage;
+      }
       card.dataset.kind = previewKind || "article";
       parts.forEach(([name, element]) => {
         const value = item.dataset[`preview${name[0].toUpperCase()}${name.slice(1)}`] || "";
