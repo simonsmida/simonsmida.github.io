@@ -555,3 +555,6 @@ body:has(.preview-card.is-visible) .side-notes {
 
 .side-notes section:first-child li > a,
 .side-notes section:first-child .side-title { font-style: italic; }
+
+.side-notes .side-credit { margin: 40px 0 0; font-size: 11px; line-height: 1.5; color: var(--muted); opacity: .75; }
+.side-notes .side-credit a { font-size: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
