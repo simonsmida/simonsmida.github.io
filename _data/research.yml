@@ -1,0 +1,7 @@
+# Papers and research outputs. Each entry joins the year-grouped list on the
+# home page and Research. `date` decides its place; `url` is optional.
+- title: "Sparse Autoencoders for Expert-Assisted Interpretation of Histopathology Foundation Model Embeddings"
+  date: 2026-01-01 00:00:00 +0100
+  date_label: "2026"
+  description: "Whether sparse features can expose clinically meaningful concepts encoded in pathology foundation-model embeddings."
+  thumbnail: /assets/notes/2026-06-23-ai-interpretability/thumbnail.webp

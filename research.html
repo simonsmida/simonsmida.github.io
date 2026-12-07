@@ -1,5 +1,4 @@
 ---
-schema_type: CollectionPage
 description: Research by Šimon Šmída on interpretability, representation learning, and medical AI.
 ---
 <!doctype html>
@@ -7,29 +6,18 @@ description: Research by Šimon Šmída on interpretability, representation lear
 <head>
   {% include head.html title="Research" %}
 </head>
-<body class="content-page">
+<body class="index-page">
   {% include site-header.html nav="research" field=true %}
 
-  <main class="page-main" id="main-content">
-    <header class="page-intro">
-      <h1>Research</h1>
-      <p>My research focuses on interpretability of deep learning models, with an emphasis on medical imaging and representation learning.</p>
-    </header>
+  <div class="index-layout">
+    <main class="index-main" id="main-content">
+      <h1 class="index-title">Research</h1>
+      <p class="index-intro">Interpretability of deep learning models, with an emphasis on medical imaging and representation learning.</p>
+      {% include work-list.html show="research" describe=true %}
+    </main>
+  </div>
 
-    <!-- Copy a content-card to add another paper. -->
-    <div class="content-list-region">
-      <section class="card-grid" id="research-list" data-card-list data-item-label="research" aria-label="Selected research">
-        {% include research-cards.html %}
-      </section>
-
-      <button class="view-more" type="button" data-view-more aria-controls="research-list" aria-expanded="false" hidden>
-        <span data-view-more-label>View more research</span>
-        <span class="view-more-icon" aria-hidden="true">↓</span>
-      </button>
-    </div>
-  </main>
-
-  {% include site-footer.html %}
+  {% include site-footer.html field=true %}
   {% include scripts.html field=true %}
 </body>
 </html>

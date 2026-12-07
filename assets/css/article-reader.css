@@ -1,7 +1,7 @@
 /* Quiet article navigation: no change to the centered reading measure. */
 .article-reader {
   --reading-progress: 0;
-  width: min(calc(100% - 48px), 780px);
+  width: min(calc(100% - 48px), 640px);
   margin: 0 auto 32px;
   color: var(--subtle);
 }

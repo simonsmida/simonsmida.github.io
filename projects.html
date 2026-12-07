@@ -1,5 +1,4 @@
 ---
-schema_type: CollectionPage
 description: Interactive projects by Šimon Šmída about neural networks, interpretability, and dynamical systems.
 ---
 <!doctype html>
@@ -7,24 +6,18 @@ description: Interactive projects by Šimon Šmída about neural networks, inter
 <head>
   {% include head.html title="Projects" %}
 </head>
-<body class="content-page">
+<body class="index-page">
   {% include site-header.html nav="projects" field=true %}
 
-  <main class="page-main" id="main-content">
-    <header class="page-intro">
-      <h1>Projects</h1>
-      <p>Interactive tools for exploring neural networks, interpretability, and dynamical systems.</p>
-    </header>
+  <div class="index-layout">
+    <main class="index-main" id="main-content">
+      <h1 class="index-title">Projects</h1>
+      <p class="index-intro">Interactive tools for building intuition about neural networks and dynamical systems.</p>
+      {% include work-list.html show="projects" describe=true %}
+    </main>
+  </div>
 
-    <!-- Copy a content-card to add another project. -->
-    <div class="content-list-region">
-      <section class="card-grid" id="projects-list" aria-label="Selected projects">
-        {% include project-cards.html %}
-      </section>
-    </div>
-  </main>
-
-  {% include site-footer.html %}
+  {% include site-footer.html field=true %}
   {% include scripts.html field=true %}
 </body>
 </html>

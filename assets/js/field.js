@@ -33,7 +33,8 @@
   /* Text that must stay legible, with how much of the field survives beneath. */
   const ZONES = {
     "landing-page": [[".hero-copy", .14], [".hero-tab-panel-head", .04], [".hero-tab-more", .04]],
-    "content-page": [[".page-intro", .14], [".view-more", .25]]
+    "content-page": [[".page-intro", .14], [".view-more", .25]],
+    "index-page": [[".site-header", .1], [".index-main", .08], [".side-notes", .08], [".field-picker", .1], [".footer-home-link", .1]]
   };
   const CARD_SELECTOR = ".content-card";
   const SCROLL_CLIP_SELECTOR = ".hero-tab-list, .content-list-region, .mobile-tab-section-list";

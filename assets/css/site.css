@@ -1220,7 +1220,7 @@ footer {
 }
 
 .article-content {
-  width: min(calc(100% - 48px), 780px);
+  width: min(calc(100% - 48px), 640px);
   margin-inline: auto;
 }
 

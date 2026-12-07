@@ -1,0 +1,20 @@
+{% comment %}Small side blocks next to the home list: one pinned piece and links elsewhere.{% endcomment %}
+<aside class="side-notes" aria-label="Pinned and elsewhere">
+  {% assign pinned = site.posts | where: "slug", "ai-interpretability" | first %}
+  {% if pinned %}
+  <section>
+    <h2>Pinned</h2>
+    <a href="{{ pinned.url | relative_url }}">{{ pinned.title }}</a>
+  </section>
+  {% endif %}
+  <section>
+    <h2>Elsewhere</h2>
+    <ul>
+      <li><a href="mailto:simon.smida@fit.cvut.cz">Email</a></li>
+      <li><a href="https://github.com/simonsmida" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+      <li><a href="https://orcid.org/0009-0002-2820-960X" target="_blank" rel="noopener noreferrer">ORCID</a></li>
+      <li><a href="https://www.linkedin.com/in/šimon-šmída-4b78b19b/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+      <li><a href="https://x.com/kailash_init1" target="_blank" rel="noopener noreferrer">X</a></li>
+    </ul>
+  </section>
+</aside>

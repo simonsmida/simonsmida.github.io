@@ -1,30 +1,20 @@
 {% comment %}
   Shared page chrome. `include.nav` names the current section; `include.field`
-  adds the background field picker on pages that render the field.
+  draws the background field (its picker lives in the footer).
 {% endcomment %}
 <a class="skip-link" href="#main-content">Skip to main content</a>
 {% if include.field %}<canvas class="field-canvas" data-field-canvas aria-hidden="true"></canvas>{% endif %}
 
 <header class="site-header">
-  {% if include.field %}
-  <div class="field-picker" data-field-picker>
-    <button class="field-picker-trigger" type="button" data-field-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Choose background field">
-      <span class="field-picker-mark" data-field-mark aria-hidden="true"></span>
-      <span class="field-picker-copy"><span>Field</span><span data-field-current></span></span>
-    </button>
-    <div class="field-picker-menu" data-field-menu role="menu" hidden></div>
-  </div>
-  {% else %}
-  <a class="site-mark" href="/" aria-label="Šimon Šmída — home">
-    <span aria-hidden="true">✦</span><span>ŠS</span>
+  <a class="site-name" href="/"{% if include.nav == "home" %} aria-current="page"{% endif %}>
+    <span class="site-name-mark" aria-hidden="true">✦</span>Šimon Šmída
   </a>
-  {% endif %}
 
   <nav aria-label="Primary navigation" data-site-nav>
-    <a href="/"{% if include.nav == "about" %} aria-current="page"{% endif %}>About</a>
-    <a href="/research.html"{% if include.nav == "research" %} aria-current="page"{% endif %}>Research</a>
     <a href="/writing.html"{% if include.nav == "writing" %} aria-current="page"{% endif %}>Writing</a>
+    <a href="/research.html"{% if include.nav == "research" %} aria-current="page"{% endif %}>Research</a>
     <a href="/projects.html"{% if include.nav == "projects" %} aria-current="page"{% endif %}>Projects</a>
+    <a href="/about.html"{% if include.nav == "about" %} aria-current="page"{% endif %}>About</a>
   </nav>
 
   <button class="theme-button" type="button" data-theme-trigger aria-pressed="false" aria-label="Switch to dark mode" title="Switch to dark mode">

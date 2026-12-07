@@ -1,3 +1,12 @@
-<footer>
-  <a class="footer-home-link" href="/">© 2026 Šimon Šmída</a>
+<footer class="site-footer">
+  {% if include.field %}
+  <div class="field-picker" data-field-picker>
+    <button class="field-picker-trigger" type="button" data-field-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Choose background field">
+      <span class="field-picker-mark" data-field-mark aria-hidden="true"></span>
+      <span class="field-picker-copy"><span>Field</span><span data-field-current></span></span>
+    </button>
+    <div class="field-picker-menu" data-field-menu role="menu" hidden></div>
+  </div>
+  {% endif %}
+  <a class="footer-home-link" href="/">© {{ site.time | date: "%Y" }} Šimon Šmída</a>
 </footer>

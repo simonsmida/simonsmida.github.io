@@ -1,0 +1,58 @@
+{% comment %}
+  The site's one listing. `include.show` is "all", "writing", "research" or
+  "projects". Writing and research share one stream grouped by year; projects
+  are undated and follow as their own short list.
+{% endcomment %}
+{% assign show = include.show | default: "all" %}
+{% assign stream = "" | split: "" %}
+{% if show == "all" or show == "writing" %}
+  {% for post in site.posts %}{% assign stream = stream | push: post %}{% endfor %}
+{% endif %}
+{% if show == "all" or show == "research" %}
+  {% for paper in site.data.research %}{% assign stream = stream | push: paper %}{% endfor %}
+{% endif %}
+{% assign stream = stream | sort: "date" | reverse %}
+
+{% if stream.size > 0 %}
+<div class="work-stream">
+  {% assign stream_by_year = stream | group_by_exp: "item", "item.date | date: '%Y'" %}
+  {% for year in stream_by_year %}
+  <section class="work-year" aria-labelledby="year-{{ include.show }}-{{ year.name }}">
+    <h2 id="year-{{ include.show }}-{{ year.name }}">{{ year.name }}</h2>
+    <ol class="work-list">
+      {% for item in year.items %}
+      {% assign is_post = item.url and item.collection == "posts" %}
+      {% assign preview = item.thumbnail | default: item.hero_art %}
+      <li class="work-item"{% if preview %} data-preview="{{ preview }}"{% endif %}>
+        {% if item.collection == "posts" %}
+          <a class="work-title" href="{{ item.url | relative_url }}">{{ item.title }}</a>
+          {% if item.published == false %}<span class="work-tag">draft</span>{% endif %}
+          <time class="work-date" datetime="{{ item.date | date: '%Y-%m-%d' }}">{{ item.date | date: "%b %-d" }}</time>
+        {% else %}
+          <span class="work-tag">paper</span>
+          {% if item.url %}<a class="work-title" href="{{ item.url }}">{{ item.title }}</a>{% else %}<span class="work-title">{{ item.title }}</span>{% endif %}
+          <span class="work-date">{% if item.url %}↗{% endif %}</span>
+        {% endif %}
+        {% if include.describe %}{% assign blurb = item.card_excerpt | default: item.description %}{% if blurb %}<p class="work-blurb">{{ blurb | strip_html }}</p>{% endif %}{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if show == "all" or show == "projects" %}
+<section class="work-year work-projects" aria-labelledby="projects-{{ include.show }}">
+  <h2 id="projects-{{ include.show }}">{% if show == "all" %}Projects{% else %}Interactive{% endif %}</h2>
+  <ol class="work-list">
+    {% for project in site.data.projects %}
+    <li class="work-item"{% if project.thumbnail %} data-preview="{{ project.thumbnail }}"{% endif %}>
+      <a class="work-title" href="{{ project.url }}"{% if project.external %} target="_blank" rel="noopener"{% endif %}>{{ project.title }}</a>
+      <span class="work-date">{% if project.external %}↗{% endif %}</span>
+      {% if include.describe %}<p class="work-blurb">{{ project.description }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
