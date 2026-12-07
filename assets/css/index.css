@@ -104,21 +104,22 @@ button.site-mark-button[aria-expanded="true"] {
 .site-header nav {
   gap: clamp(16px, 2.4vw, 28px);
   margin-left: auto;
-  /* The nav keeps its place above the list; only the theme toggle reaches
-     out to the preview card's right edge. */
-  margin-right: max(0px, calc(var(--preview-gap) + var(--preview-width) - 260px));
+  /* The nav ends at the page's right edge, level with the preview card. */
+  margin-right: 0;
+  transform: none;
   font-size: 11px;
 }
 
+/* The theme toggle sits apart, in the window's top-right corner. */
 .theme-button,
 .article-page .theme-button {
-  position: relative;
-  top: auto;
-  right: auto;
+  position: fixed;
+  top: 26px;
+  right: max(20px, env(safe-area-inset-right));
   flex: none;
   width: 32px;
   height: 32px;
-  margin-right: -7px;
+  margin: 0;
 }
 
 .theme-icon {
