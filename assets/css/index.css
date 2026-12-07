@@ -278,17 +278,9 @@ button.site-mark-button[aria-expanded="true"] {
   transition: background-color var(--motion-micro) var(--ease-out);
 }
 
-/* The whole row is the link target, not just the title. */
-a.work-title::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-
 .work-item:has(a.work-title):hover,
 .work-item:has(a.work-title:focus-visible) {
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  background: color-mix(in srgb, var(--accent) 4%, transparent);
 }
 
 a.work-title:focus-visible {
@@ -308,9 +300,10 @@ a.work-title:focus-visible {
   transition: text-decoration-color var(--motion-micro) var(--ease-out), color var(--motion-micro) var(--ease-out);
 }
 
-.work-item:hover a.work-title,
+a.work-title:hover,
 a.work-title:focus-visible {
   color: var(--accent);
+  text-decoration-color: currentColor;
 }
 
 .work-tag {
