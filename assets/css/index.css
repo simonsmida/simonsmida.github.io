@@ -403,3 +403,13 @@ a.work-title:hover {
     font-size: 12px;
   }
 }
+
+/* The first page already carries the title and abstract. */
+.preview-card[data-kind="paper"] .preview-card-title,
+.preview-card[data-kind="paper"] .preview-card-text {
+  display: none;
+}
+
+.preview-card[data-kind="paper"] .preview-card-meta {
+  margin: 0;
+}

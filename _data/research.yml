@@ -3,6 +3,9 @@
 #   first_page: image of the PDF's first page, shown as the hover preview
 #   venue:      shown in the preview, e.g. "MICCAI 2026" or "Preprint"
 - title: "Sparse Autoencoders for Expert-Assisted Interpretation of Histopathology Foundation Model Embeddings"
-  date: 2026-01-01 00:00:00 +0100
+  date: 2026-10-28 00:00:00 +0100
   date_label: "2026"
-  description: "Whether sparse features can expose clinically meaningful concepts encoded in pathology foundation-model embeddings."
+  url: /assets/research/sae-histopathology/smida-benesova-sae-histopathology.pdf
+  first_page: /assets/research/sae-histopathology/first-page.webp
+  venue: "Šmída, Benesova · Preprint 2026"
+  description: "Sparse autoencoders split CONCH and UNI2-h embeddings into sparse latent features that pathologists can inspect, while keeping most tissue-class information."

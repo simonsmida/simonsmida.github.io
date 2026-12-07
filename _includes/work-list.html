@@ -34,7 +34,7 @@
       {% else %}
       <li class="work-item work-item--paper" data-preview-image="{{ item.first_page }}" data-preview-kind="paper" data-preview-title="{{ item.title | escape }}" data-preview-text="{{ item.description | escape }}" data-preview-meta="{{ item.venue | default: item.date_label }}">
         <span class="work-tag">paper</span>
-        {% if item.url %}<a class="work-title" href="{{ item.url }}">{{ item.title }}</a>{% else %}<span class="work-title">{{ item.title }}</span>{% endif %}
+        {% if item.url %}<a class="work-title" href="{{ item.url }}" target="_blank" rel="noopener">{{ item.title }}</a>{% else %}<span class="work-title">{{ item.title }}</span>{% endif %}
         <span class="work-date">{% if item.url %}↗{% endif %}</span>
         {% if include.describe %}<p class="work-blurb">{{ item.description }}</p>{% endif %}
       </li>
