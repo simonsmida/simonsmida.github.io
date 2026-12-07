@@ -63,7 +63,7 @@
   border-radius: 50%;
   background: transparent;
   color: var(--accent);
-  font: 15px/1 var(--serif);
+  font: 12px/1 var(--serif);
   transition: transform var(--motion-ui) var(--ease-out), background-color var(--motion-micro) ease;
 }
 
@@ -77,10 +77,12 @@ button.site-mark-button[aria-expanded="true"] {
   background: color-mix(in srgb, var(--line) 30%, transparent);
 }
 
+/* Same type as the nav, so the header reads as one line. */
 .site-name {
   color: var(--ink);
-  font: 400 19px/1 var(--serif);
-  letter-spacing: -.01em;
+  font: 600 11px/1 var(--sans);
+  letter-spacing: .1em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
