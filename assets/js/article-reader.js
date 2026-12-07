@@ -32,15 +32,17 @@
   function update() {
     scheduled = false;
     const headerBottom = document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0;
-    const top = Math.max(16, headerBottom + 24);
+    const top = Math.max(32, headerBottom + 24);
     reader.style.setProperty('--reader-top', `${top}px`);
     const bounds = article.getBoundingClientRect();
     const heroBottom = hero.getBoundingClientRect().bottom;
-    const visible = heroBottom <= headerBottom && bounds.bottom > top;
+    // The header scrolls away with the page, so the contents appear once the
+    // article header has scrolled past the top line, not past the header.
+    const visible = heroBottom <= top && bounds.bottom > top;
     reader.classList.toggle('is-reading', visible);
     // Hidden desktop navigation is neither focusable nor exposed to AT.
     reader.inert = desktop.matches && !visible;
-    const start = heroBottom + scrollY - headerBottom;
+    const start = heroBottom + scrollY - top;
     const end = bounds.bottom + scrollY - innerHeight;
     const amount = Math.max(0, Math.min(1, (scrollY - start) / Math.max(1, end - start)));
     reader.style.setProperty('--reading-progress', amount);
