@@ -104,6 +104,9 @@ button.site-mark-button[aria-expanded="true"] {
 .site-header nav {
   gap: clamp(16px, 2.4vw, 28px);
   margin-left: auto;
+  /* The nav keeps its place above the list; only the theme toggle reaches
+     out to the preview card's right edge. */
+  margin-right: max(0px, calc(var(--preview-gap) + var(--preview-width) - 260px));
   font-size: 11px;
 }
 
@@ -393,6 +396,7 @@ a.work-title:hover {
     width: 100%;
     justify-content: flex-start;
     margin-left: 0;
+    margin-right: 0;
   }
 
   .theme-button {
