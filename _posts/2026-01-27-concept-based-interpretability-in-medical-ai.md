@@ -15,6 +15,7 @@ categories: [notes]
 card_excerpt: "A structured guide to concept-based interpretability methods, their representations, evaluation, and role in medical AI."
 social_image: /assets/notes/2026-01-27-concept-based-interpretability-in-medical-ai/social.jpg
 tldr: "A structured outline for a comprehensive survey on concept-based interpretability methods in medical AI."
+published: false
 ---
 
 **Keywords:** concept, explainable AI (XAI), concept-based interpretability (C-XAI)

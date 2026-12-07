@@ -15,6 +15,7 @@ categories: [notes]
 card_excerpt: "How interpretability helped reveal a DNA fragment-length signal for Alzheimer’s detection—and turn a model into a source of scientific hypotheses."
 social_image: /assets/notes/2026-01-30-model-scientist/social.jpg
 tldr: "By opening black-box bio foundational model, researchers discovered that AI relies on DNA fragment lengths to detect Alzheimer's, a signal that outperformed traditional biomarkers (methylation) and proved AI can teach us new biology."
+published: false
 ---
 
 ## What happens when we _listen_ to AI, instead of just using it blindly?

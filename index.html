@@ -1,35 +1,24 @@
 ---
+layout: default
+nav: about
+main_class: home-main
+with_side: true
 description: Šimon Šmída is a PhD student at the Czech Technical University in Prague working on AI for biomedical imaging, histopathology foundation models, and interpretability.
 seo_title: Šimon Šmída — Deep Learning, Interpretability & Medical AI
 schema_type: ProfilePage
 redirect_from:
   - /about.html
 ---
-<!doctype html>
-<html lang="en" data-theme="slate-blue">
-<head>
-  {% include head.html %}
-</head>
-<body class="index-page">
-  {% include site-header.html nav="about" field=true %}
+<h1 class="visually-hidden">Šimon Šmída</h1>
+<p class="index-intro">Notes to myself, and anyone curious.</p>
 
-  <div class="index-layout index-layout--with-side">
-    <main class="index-main home-main" id="main-content">
-      <h1 class="visually-hidden">Šimon Šmída</h1>
-      <p class="index-intro">Notes to myself, and anyone curious.</p>
+<section class="home-about" aria-label="About">
+  <p>
+    I’m a PhD student at the <a href="https://fit.cvut.cz/en/faculty/people/23657-simon-smida" target="_blank" rel="noopener noreferrer">Czech Technical University in Prague</a>, working on <span class="bio-focus">biomedical AI</span>.
+  </p>
+  <p>
+    My research focuses on <span class="bio-focus">computational histopathology</span> and how to make deep learning models <span class="bio-focus">understandable and trustworthy</span> for clinical use. I’m interested in what neural networks learn, how they represent the world, and what they are ultimately capable of.
+  </p>
+</section>
 
-      <section class="home-about" aria-label="About">
-        <p>
-          I’m a PhD student at the <a href="https://fit.cvut.cz/en/faculty/people/23657-simon-smida" target="_blank" rel="noopener noreferrer">Czech Technical University in Prague</a>, working on biomedical AI. My research focuses on computational histopathology and how to make deep learning models understandable and trustworthy for clinical use. I’m interested in what neural networks learn, how they represent the world, and what they are ultimately capable of.
-        </p>
-      </section>
-
-      {% include work-list.html show="writing" %}
-    </main>
-    {% include side-notes.html %}
-  </div>
-
-  {% include site-footer.html %}
-  {% include scripts.html field=true %}
-</body>
-</html>
+{% include work-list.html show="posts+research" %}

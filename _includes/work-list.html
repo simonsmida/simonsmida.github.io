@@ -1,8 +1,7 @@
 {% comment %}
-  The site's one listing. `include.show` is "writing", "research", "posts+research"
-  or "projects"; `include.describe` adds a one-line description under each entry.
-  Every entry carries data-preview-* attributes for the hover preview card:
-  an article's hero image and summary, a paper's first page, a project's image.
+  Shared work listing.
+  - `include.show`: "writing", "research", "posts+research", or "projects"
+  - `include.describe`: when true, shows a one-line blurb (and paper venue) under each item
 {% endcomment %}
 {% assign show = include.show %}
 {% assign stream = "" | split: "" %}
@@ -12,45 +11,102 @@
 {% if show == "research" or show == "posts+research" %}
   {% for paper in site.data.research %}{% assign stream = stream | push: paper %}{% endfor %}
 {% endif %}
+{% if show == "posts+research" %}
+  {% for project in site.data.projects %}
+    {% if project.date %}{% assign stream = stream | push: project %}{% endif %}
+  {% endfor %}
+{% endif %}
 {% assign stream = stream | sort: "date" | reverse %}
 
-{% if stream.size > 0 %}
-<div class="work-stream">
-  {% assign stream_by_year = stream | group_by_exp: "item", "item.date | date: '%Y'" %}
-  {% for year in stream_by_year %}
-  <section class="work-year" aria-labelledby="year-{{ show }}-{{ year.name }}">
-    <h2 id="year-{{ show }}-{{ year.name }}">{{ year.name }}</h2>
-    <ol class="work-list">
-      {% for item in year.items %}
-      {% if item.collection == "posts" %}
-        {% if item.hero_art_type == "image" %}{% assign preview = item.hero_art %}{% else %}{% assign preview = item.thumbnail | default: item.hero_art %}{% endif %}
-        {% assign summary = item.tldr | default: item.card_excerpt | default: item.excerpt | markdownify | strip_html | normalize_whitespace %}
-        {% capture meta %}{{ item.date | date: "%b %-d, %Y" }}{% if item.read_time %} · {{ item.read_time }} min read{% endif %}{% endcapture %}
-      <li class="work-item" data-preview-image="{{ preview }}" data-preview-title="{{ item.title | escape }}" data-preview-text="{{ summary | escape }}" data-preview-meta="{{ meta }}">
-        <a class="work-title" href="{{ item.url | relative_url }}">{{ item.title }}</a>
-        <time class="work-date" datetime="{{ item.date | date: '%Y-%m-%d' }}">{{ item.date | date: "%b %-d" }}</time>
-        {% if include.describe %}<p class="work-blurb">{{ item.card_excerpt | default: summary | strip_html }}</p>{% endif %}
-      </li>
-      {% else %}
-      <li class="work-item work-item--paper" data-preview-image="{{ item.first_page }}" data-preview-kind="paper" data-preview-title="{{ item.title | escape }}" data-preview-text="{{ item.description | escape }}" data-preview-meta="{{ item.venue | default: item.date_label }}">
-        <span class="work-tag">paper</span>
-        {% if item.url %}<a class="work-title" href="{{ item.url }}" target="_blank" rel="noopener">{{ item.title }}</a>{% else %}<span class="work-title">{{ item.title }}</span>{% endif %}
-        <span class="work-date">{% if item.url %}↗{% endif %}</span>
-        {% if include.describe %}<p class="work-blurb">{{ item.description }}</p>{% endif %}
-      </li>
+{% if show == "posts+research" %}
+  {% if stream.size > 0 %}
+  {% assign first_year = stream.first.date | date: "%Y" %}
+  <div class="work-stream work-stream--mixed">
+    <section class="work-year" aria-labelledby="section-latest">
+      <h2 id="section-latest">
+        <span>Latest</span>
+        {% if first_year != "" %}<span class="work-active-year" data-active-year>{{ first_year }}</span>{% endif %}
+      </h2>
+      <ol class="work-list{% if stream.size > 3 %} work-list--scroll{% endif %}"{% if stream.size > 3 %} data-scroll-fade{% endif %}>
+        {% assign current_year = first_year %}
+        {% for item in stream %}
+        {% assign item_year = item.date | date: "%Y" %}
+        {% if item_year != "" and item_year != current_year %}
+          {% assign current_year = item_year %}
+        <li class="work-year-node" data-year="{{ item_year }}" aria-label="{{ item_year }}"><span>{{ item_year }}</span></li>
+        {% endif %}
+        {% if item.collection == "posts" %}
+          {% if item.hero_art_type == "image" %}{% assign preview = item.hero_art %}{% else %}{% assign preview = item.thumbnail | default: item.hero_art %}{% endif %}
+          {% assign summary = item.tldr | default: item.card_excerpt | default: item.excerpt | markdownify | strip_html | normalize_whitespace %}
+          {% capture meta %}{{ item.date | date: "%b %-d, %Y" }}{% if item.read_time %} · {{ item.read_time }} min read{% endif %}{% endcapture %}
+        <li class="work-item" data-year="{{ item_year }}" data-preview-image="{{ preview }}" data-preview-title="{{ item.title | escape }}" data-preview-text="{{ summary | escape }}" data-preview-meta="{{ meta }}">
+          <a class="work-type work-type--note" href="/writing.html">note</a>
+          <a class="work-title" href="{{ item.url | relative_url }}">{{ item.title }}</a>
+          <time class="work-date" datetime="{{ item.date | date: '%Y-%m-%d' }}">{{ item.date | date: "%b %-d" }}</time>
+        </li>
+        {% elsif item.preview %}
+        <li class="work-item work-item--project" data-year="{{ item_year }}" data-preview-image="{{ item.preview }}" data-preview-kind="project" data-preview-title="{{ item.title | escape }}" data-preview-text="{{ item.description | escape }}" data-preview-meta="{% if item.external %}External{% else %}Interactive{% endif %}">
+          <a class="work-type work-type--project" href="/projects.html">project</a>
+          <a class="work-title" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>
+          <time class="work-date" datetime="{{ item.date | date: '%Y-%m-%d' }}">{{ item.date | date: "%b %-d" }}</time>
+        </li>
+        {% else %}
+        <li class="work-item work-item--paper" data-year="{{ item_year }}" data-preview-image="{{ item.first_page }}" data-preview-kind="paper" data-preview-title="{{ item.title | escape }}" data-preview-text="{{ item.description | escape }}" data-preview-meta="{{ item.venue | default: item.date_label }}">
+          <a class="work-type work-type--paper" href="/research.html">paper</a>
+          {% if item.url %}<a class="work-title" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>{% else %}<span class="work-title">{{ item.title }}</span>{% endif %}
+          {% if item.date %}<time class="work-date" datetime="{{ item.date | date: '%Y-%m-%d' }}">{{ item.date | date: "%b %-d" }}</time>{% elsif item.url %}<span class="work-date">↗</span>{% endif %}
+        </li>
+        {% endif %}
+        {% endfor %}
+      </ol>
+      {% if stream.size > 3 %}
+      <button class="work-scroll-cue" type="button" data-scroll-cue aria-label="Scroll for more items">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
+      </button>
       {% endif %}
-      {% endfor %}
-    </ol>
-  </section>
-  {% endfor %}
-</div>
+    </section>
+  </div>
+  {% endif %}
+{% elsif show == "writing" or show == "research" %}
+  {% if stream.size > 0 %}
+  <div class="work-stream">
+    {% assign stream_by_year = stream | group_by_exp: "item", "item.date | date: '%Y'" %}
+    {% for year in stream_by_year %}
+    <section class="work-year" aria-labelledby="year-{{ show }}-{{ year.name }}">
+      <h2 id="year-{{ show }}-{{ year.name }}">{{ year.name }}</h2>
+      <ol class="work-list">
+        {% for item in year.items %}
+        {% if item.collection == "posts" %}
+          {% if item.hero_art_type == "image" %}{% assign preview = item.hero_art %}{% else %}{% assign preview = item.thumbnail | default: item.hero_art %}{% endif %}
+          {% assign summary = item.tldr | default: item.card_excerpt | default: item.excerpt | markdownify | strip_html | normalize_whitespace %}
+          {% capture meta %}{{ item.date | date: "%b %-d, %Y" }}{% if item.read_time %} · {{ item.read_time }} min read{% endif %}{% endcapture %}
+        <li class="work-item" data-preview-image="{{ preview }}" data-preview-title="{{ item.title | escape }}" data-preview-text="{{ summary | escape }}" data-preview-meta="{{ meta }}">
+          <a class="work-title" href="{{ item.url | relative_url }}">{{ item.title }}</a>
+          <time class="work-date" datetime="{{ item.date | date: '%Y-%m-%d' }}">{{ item.date | date: "%b %-d" }}</time>
+          {% if include.describe %}<p class="work-blurb">{{ item.card_excerpt | default: summary | strip_html }}</p>{% endif %}
+        </li>
+        {% else %}
+        <li class="work-item work-item--paper" data-preview-image="{{ item.first_page }}" data-preview-kind="paper" data-preview-title="{{ item.title | escape }}" data-preview-text="{{ item.description | escape }}" data-preview-meta="{{ item.venue | default: item.date_label }}">
+          {% if item.url %}<a class="work-title" href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.title }}</a>{% else %}<span class="work-title">{{ item.title }}</span>{% endif %}
+          {% if item.date %}<time class="work-date" datetime="{{ item.date | date: '%Y-%m-%d' }}">{{ item.date | date: "%b %-d" }}</time>{% elsif item.url %}<span class="work-date">↗</span>{% endif %}
+          {% if include.describe %}{% if item.venue %}<p class="work-venue">{{ item.venue }}</p>{% endif %}<p class="work-blurb">{{ item.description }}</p>{% endif %}
+        </li>
+        {% endif %}
+        {% endfor %}
+      </ol>
+    </section>
+    {% endfor %}
+  </div>
+  {% elsif show == "writing" %}
+  <p class="work-empty">Notes are being revised and will be published here soon.</p>
+  {% endif %}
 {% endif %}
 
 {% if show == "projects" %}
 <ol class="work-list work-list--flat">
   {% for project in site.data.projects %}
   <li class="work-item" data-preview-image="{{ project.preview }}" data-preview-kind="project" data-preview-title="{{ project.title | escape }}" data-preview-text="{{ project.description | escape }}" data-preview-meta="{% if project.external %}External{% else %}Interactive{% endif %}">
-    <a class="work-title" href="{{ project.url }}"{% if project.external %} target="_blank" rel="noopener"{% endif %}>{{ project.title }}</a>
+    <a class="work-title" href="{{ project.url }}" target="_blank" rel="noopener noreferrer">{{ project.title }}</a>
     <span class="work-date">{% if project.external %}↗{% endif %}</span>
     {% if include.describe %}<p class="work-blurb">{{ project.description }}</p>{% endif %}
   </li>

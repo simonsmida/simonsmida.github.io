@@ -1,23 +1,9 @@
 ---
+layout: default
+nav: research
+title: Research
 description: Research by Šimon Šmída on interpretability, representation learning, and medical AI.
 ---
-<!doctype html>
-<html lang="en" data-theme="slate-blue">
-<head>
-  {% include head.html title="Research" %}
-</head>
-<body class="index-page">
-  {% include site-header.html nav="research" field=true %}
-
-  <div class="index-layout">
-    <main class="index-main" id="main-content">
-      <h1 class="index-title">Research</h1>
-      <p class="index-intro">Interpretability of deep learning models, with an emphasis on medical imaging and representation learning.</p>
-      {% include work-list.html show="research" describe=true %}
-    </main>
-  </div>
-
-  {% include site-footer.html %}
-  {% include scripts.html field=true %}
-</body>
-</html>
+<h1 class="index-title">Research</h1>
+<p class="index-intro">My research and publications.</p>
+{% include work-list.html show="research" describe=true %}

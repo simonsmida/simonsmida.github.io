@@ -12,17 +12,15 @@
       <button class="site-mark-button field-picker-trigger" type="button" data-field-trigger aria-haspopup="menu" aria-expanded="false" aria-label="Choose background field" title="Background field">✦</button>
       <div class="field-picker-menu" data-field-menu role="menu" aria-label="Background field" hidden></div>
     </div>
-    {% else %}
-    <span class="site-mark-button" aria-hidden="true">✦</span>
     {% endif %}
     <a class="site-name" href="/">Šimon Šmída</a>
   </div>
 
   <nav aria-label="Primary navigation" data-site-nav>
-    <a href="/writing.html"{% if include.nav == "writing" %} aria-current="page"{% endif %}>Writing</a>
-    <a href="/research.html"{% if include.nav == "research" %} aria-current="page"{% endif %}>Research</a>
-    <a href="/projects.html"{% if include.nav == "projects" %} aria-current="page"{% endif %}>Projects</a>
     <a href="/"{% if include.nav == "about" %} aria-current="page"{% endif %}>About</a>
+    <a href="/writing.html" data-nav="writing"{% if include.nav == "writing" %} aria-current="page"{% endif %}>Writing</a>
+    <a href="/research.html" data-nav="research"{% if include.nav == "research" %} aria-current="page"{% endif %}>Research</a>
+    <a href="/projects.html" data-nav="projects"{% if include.nav == "projects" %} aria-current="page"{% endif %}>Projects</a>
   </nav>
 
   <button class="theme-button" type="button" data-theme-trigger aria-pressed="false" aria-label="Switch to dark mode" title="Switch to dark mode">

@@ -1,168 +1,6 @@
 /* ==========================================================================
-   Shared chrome and index pages (home, Writing, Research, Projects).
-   One narrow, left-aligned column of text; the field is drawn around it.
-   Loaded after site.css, whose older header and footer rules it replaces.
+   Index pages (home, Writing, Research, Projects)
    ========================================================================== */
-
-:root {
-  --column: 620px;
-  --preview-gap: 56px;
-  --preview-width: 300px;
-  /* The page spans the column plus the preview card beside it, so the header's
-     right edge (theme toggle) lines up with the card's right edge. */
-  --page: calc(var(--column) + var(--preview-gap) + var(--preview-width));
-  --page-gutter: 24px;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-/* ---- Header -------------------------------------------------------------- */
-
-.site-header {
-  position: relative;
-  z-index: 60;
-  width: min(calc(100% - 2 * var(--page-gutter)), var(--page));
-  min-height: 0;
-  margin: 0 auto;
-  padding: 32px 0 0;
-  display: flex;
-  align-items: center;
-  gap: 24px;
-}
-
-.article-page {
-  padding-top: 0;
-}
-
-.article-page .site-header {
-  background: transparent;
-}
-
-.site-identity {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: -10px;
-}
-
-.site-mark-button {
-  min-height: 0;
-  width: 32px;
-  height: 32px;
-  display: inline-grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--accent);
-  font: 12px/1 var(--serif);
-  transition: transform var(--motion-ui) var(--ease-out), background-color var(--motion-micro) ease;
-}
-
-button.site-mark-button {
-  cursor: pointer;
-}
-
-button.site-mark-button:hover,
-button.site-mark-button[aria-expanded="true"] {
-  transform: rotate(45deg);
-  background: color-mix(in srgb, var(--line) 30%, transparent);
-}
-
-/* Same type as the nav, so the header reads as one line. */
-.site-name {
-  color: var(--ink);
-  font: 600 13px/1 var(--sans);
-  letter-spacing: .005em;
-  white-space: nowrap;
-}
-
-.site-name:hover {
-  color: var(--accent);
-}
-
-/* The picker now lives in the header, beside the name. */
-.site-header .field-picker {
-  position: relative;
-  top: auto;
-  left: auto;
-  z-index: auto;
-}
-
-.site-header .field-picker-menu {
-  top: calc(100% + 8px);
-  left: 0;
-}
-
-.site-header nav {
-  gap: clamp(16px, 2.4vw, 28px);
-  margin-left: auto;
-  /* The nav ends at the page's right edge, level with the preview card. */
-  margin-right: 0;
-  transform: none;
-  font-size: 11px;
-}
-
-/* The theme toggle sits apart, in the window's top-right corner. */
-.theme-button,
-.article-page .theme-button {
-  position: fixed;
-  top: 26px;
-  right: max(20px, env(safe-area-inset-right));
-  flex: none;
-  width: 32px;
-  height: 32px;
-  margin: 0;
-}
-
-.theme-icon {
-  width: 17px;
-  height: 17px;
-}
-
-/* ---- Footer -------------------------------------------------------------- */
-
-.site-footer {
-  position: relative;
-  z-index: 40;
-  width: 100%;
-  min-height: 0;
-  margin: 88px 0 0;
-  padding: 0 0 32px;
-  justify-content: center;
-}
-
-.site-credit-footer {
-  display: flex;
-  margin: 0;
-  padding: 0 20px 32px;
-  text-align: center;
-  font-size: 10.5px;
-  line-height: 1.5;
-  letter-spacing: normal;
-  text-transform: none;
-  color: var(--muted);
-  opacity: .6;
-}
-
-.site-credit-footer p { margin: 0; }
-
-.site-credit-footer a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.site-credit-footer a:hover { text-decoration: underline; text-underline-offset: 2px; }
-
-/* ---- Layout ------------------------------------------------------------- */
 
 .index-page {
   min-height: 100vh;
@@ -183,30 +21,32 @@ button.site-mark-button[aria-expanded="true"] {
 .index-main {
   max-width: var(--column);
   font-family: var(--sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   font-size: 15px;
   line-height: 1.65;
 }
 
 .index-title {
   margin-bottom: 10px;
-  font: 400 28px/1.15 var(--serif);
+  font: 400 30px/1.15 var(--serif);
   letter-spacing: -.02em;
 }
 
 .index-intro {
   margin: 0 0 48px;
   color: var(--muted);
-  font: italic 400 18px/1.5 var(--serif);
+  font: italic 400 19.5px/1.48 var(--serif);
+  letter-spacing: -.01em;
 }
 
 .index-title + .index-intro {
   font-style: normal;
 }
 
-/* ---- Home: about ------------------------------------------------------------ */
+/* ---- Home: about --------------------------------------------------------- */
 
 .home-main .index-intro {
-  margin-bottom: 22px;
+  margin-bottom: 34px;
 }
 
 .home-about {
@@ -219,8 +59,11 @@ button.site-mark-button[aria-expanded="true"] {
   font: 400 18px/1.6 var(--serif);
 }
 
-.home-about p a,
-.home-links a {
+.home-about p + p {
+  margin-top: 14px;
+}
+
+.home-about p a {
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
   text-decoration-thickness: 1px;
@@ -228,30 +71,30 @@ button.site-mark-button[aria-expanded="true"] {
   transition: color var(--motion-micro) ease, text-decoration-color var(--motion-micro) ease;
 }
 
-.home-about p a:hover,
-.home-links a:hover {
+.home-about p a:hover {
   color: var(--accent);
   text-decoration-color: currentColor;
 }
 
-.home-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 22px;
-  margin: 20px 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--muted);
-  font: 14px/1.5 var(--sans);
+.bio-focus {
+  color: #2f6c94;
+  font-weight: 500;
 }
 
-/* ---- The list ------------------------------------------------------------ */
+:root[data-theme="midnight-navy"] .bio-focus {
+  color: #8ec0e8;
+}
+
+/* ---- Work list ----------------------------------------------------------- */
 
 .work-year + .work-year {
   margin-top: 36px;
 }
 
 .work-year h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   margin: 0 0 6px;
   padding-bottom: 8px;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
@@ -260,27 +103,260 @@ button.site-mark-button[aria-expanded="true"] {
   letter-spacing: -.01em;
 }
 
+.work-active-year {
+  color: var(--accent);
+  font: 600 14.5px/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+}
+
 .work-list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Scrollable Home list with a tight bottom edge fade that clears at the end. */
+.work-list--scroll {
+  margin: 0 -14px;
+  padding: 0 0 10px;
+  max-height: 218px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 86%, transparent 100%);
+}
+
+.work-list--scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.work-list--scroll.is-at-end {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.work-list--scroll .work-item,
+.work-list--scroll .work-year-node {
+  margin: 0;
+}
+
+.work-scroll-cue {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 20px;
+  margin: 4px auto 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--subtle);
+  cursor: pointer;
+  opacity: .75;
+  transition: opacity 180ms ease, color var(--motion-micro) ease, transform 180ms var(--ease-out);
+}
+
+.work-scroll-cue:hover {
+  color: var(--accent);
+  opacity: 1;
+  transform: translateY(1.5px);
+}
+
+.work-scroll-cue.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.work-scroll-cue svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .work-item {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
-  /* The tint bleeds 12px past the column so the text itself stays aligned. */
-  margin: 0 -12px;
-  padding: 7px 12px;
-  border-radius: 8px;
-  transition: background-color var(--motion-micro) var(--ease-out);
+  column-gap: 16px;
+  /* The glass pill bleeds 14px past the column so the text itself stays aligned. */
+  margin: 0 -14px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  transition:
+    background-color 220ms var(--ease-out),
+    backdrop-filter 220ms var(--ease-out),
+    -webkit-backdrop-filter 220ms var(--ease-out);
+}
+
+/* On the mixed Home stream:
+   [58px tag] [title] | [timeline rail @ right:64px] [42px right-aligned date/year]
+   Every date and year aligns flush to the exact right edge of the column. */
+.work-stream--mixed .work-item {
+  grid-template-columns: 58px minmax(0, 1fr) 42px;
+  column-gap: 16px;
+  padding-right: 14px;
+}
+
+.work-stream--mixed .work-title {
+  grid-column: 2;
+  padding-right: 16px;
+}
+
+.work-stream--mixed .work-year-node {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin: 0 -14px;
+  padding: 12px 14px 4px 0;
+}
+
+.work-stream--mixed .work-list--scroll .work-year-node {
+  margin: 0;
+}
+
+.work-stream--mixed .work-year-node span {
+  color: var(--accent);
+  font: 600 13px/1 var(--sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+}
+
+.work-stream--mixed .work-year-node::before,
+.work-stream--mixed .work-item::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 64px;
+  width: 1px;
+  background: color-mix(in srgb, var(--line) 82%, transparent);
+  content: "";
+  pointer-events: none;
+}
+
+.work-stream--mixed .work-year-node::after {
+  position: absolute;
+  top: calc(50% + 4px);
+  right: 60px;
+  width: 9px;
+  height: 9px;
+  transform: translateY(-50%);
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: 0 0 0 2.5px var(--paper);
+  content: "";
+  pointer-events: none;
+}
+
+.work-stream--mixed .work-item:first-child::before {
+  top: 21.5px;
+}
+
+.work-stream--mixed .work-item:last-child::before {
+  bottom: calc(100% - 21.5px);
+}
+
+.work-stream--mixed .work-item:only-child::before {
+  display: none;
+}
+
+.work-stream--mixed .work-item::after {
+  position: absolute;
+  top: 18px;
+  right: 61px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--subtle);
+  box-shadow: 0 0 0 2.5px var(--paper);
+  content: "";
+  pointer-events: none;
+  transition: transform 200ms var(--ease-out), background-color 200ms ease, box-shadow 200ms ease;
+}
+
+.work-stream--mixed .work-item:has(.work-type--paper)::after {
+  background: var(--tint-paper);
+}
+
+.work-stream--mixed .work-item:has(.work-type--note)::after {
+  background: #c89b2b;
+}
+
+.work-stream--mixed .work-item:has(.work-type--project)::after {
+  background: var(--tint-project);
+}
+
+:root[data-theme="midnight-navy"] .work-stream--mixed .work-item:has(.work-type--note)::after {
+  background: var(--tint-note);
+}
+
+.work-stream--mixed .work-item:hover::after,
+.work-stream--mixed .work-item:has(a.work-title:focus-visible)::after {
+  transform: scale(1.38);
+  box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.work-type {
+  grid-column: 1;
+  display: inline-block;
+  width: 58px;
+  padding: 3px 0;
+  border-radius: 5px;
+  text-align: center;
+  font: 600 9.5px/1 var(--sans);
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  transition: filter var(--motion-micro) ease, opacity var(--motion-micro) ease;
+}
+
+a.work-type:hover {
+  filter: brightness(1.08);
+}
+
+.work-type--paper {
+  color: var(--tint-paper);
+  background: rgba(52, 168, 118, .13);
+}
+
+.work-type--note {
+  color: #8f6b18;
+  background: rgba(214, 168, 46, .15);
+}
+
+.work-type--project {
+  color: var(--tint-project);
+  background: rgba(128, 92, 198, .12);
+}
+
+:root[data-theme="midnight-navy"] .work-type--paper {
+  background: rgba(96, 206, 158, .16);
+}
+
+:root[data-theme="midnight-navy"] .work-type--note {
+  color: var(--tint-note);
+  background: rgba(226, 192, 92, .16);
+}
+
+:root[data-theme="midnight-navy"] .work-type--project {
+  background: rgba(164, 134, 232, .16);
+}
+
+.work-stream--mixed .work-date {
+  grid-column: 3;
+  font-size: 12px;
 }
 
 .work-item:has(a.work-title):hover,
 .work-item:has(a.work-title:focus-visible) {
-  background: color-mix(in srgb, var(--accent) 4%, transparent);
+  -webkit-backdrop-filter: blur(1.2px) saturate(160%);
+  backdrop-filter: blur(1.2px) saturate(160%);
 }
 
 a.work-title:focus-visible {
@@ -288,84 +364,139 @@ a.work-title:focus-visible {
 }
 
 .work-item:has(a.work-title:focus-visible) {
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
 }
 
 .work-title {
-  grid-column: 2;
+  grid-column: 1;
   color: var(--ink);
+  font-size: 15.5px;
+  font-weight: 500;
+  letter-spacing: -.008em;
   text-decoration: underline;
   text-decoration-color: transparent;
   text-underline-offset: 3px;
   transition: text-decoration-color var(--motion-micro) var(--ease-out), color var(--motion-micro) var(--ease-out);
 }
 
+/* On the Home page, keep list titles quieter so the About bio remains the focal point. */
+.home-main .work-title {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 400;
+}
+
 a.work-title:hover,
 a.work-title:focus-visible {
-  color: var(--accent);
+  color: var(--section-tint, var(--accent));
   text-decoration-color: currentColor;
 }
 
-.work-tag {
-  grid-column: 1;
-  margin-right: 10px;
-  padding: 1px 6px;
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  border-radius: 4px;
-  color: var(--subtle);
-  font: 600 9.5px/1.5 var(--sans);
-  letter-spacing: .08em;
-  text-transform: uppercase;
+/* Subtle section-matched content accents on Writing, Research, and Projects pages. */
+body[data-section="writing"] .work-year h2,
+body[data-section="research"] .work-year h2 {
+  border-bottom-color: color-mix(in srgb, var(--section-tint) 32%, var(--line));
+}
+
+body[data-section="projects"] .work-list--flat {
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--section-tint) 32%, var(--line));
+}
+
+body[data-section="writing"] .work-item::before,
+body[data-section="research"] .work-item::before,
+body[data-section="projects"] .work-item::before {
+  position: absolute;
+  top: 11px;
+  bottom: 11px;
+  left: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--section-tint);
+  opacity: 0;
+  transform: scaleY(.5);
+  content: "";
+  pointer-events: none;
+  transition: opacity var(--motion-micro) var(--ease-out), transform var(--motion-micro) var(--ease-out);
+}
+
+body[data-section="writing"] .work-item:has(a.work-title):hover::before,
+body[data-section="writing"] .work-item:has(a.work-title:focus-visible)::before,
+body[data-section="research"] .work-item:has(a.work-title):hover::before,
+body[data-section="research"] .work-item:has(a.work-title:focus-visible)::before,
+body[data-section="projects"] .work-item:has(a.work-title):hover::before,
+body[data-section="projects"] .work-item:has(a.work-title:focus-visible)::before {
+  opacity: .75;
+  transform: scaleY(1);
 }
 
 .work-date {
-  grid-column: 3;
-  padding-left: 16px;
+  grid-column: 2;
+  justify-self: end;
   color: var(--subtle);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.work-blurb {
-  grid-column: 2 / 4;
-  margin: 2px 0 6px;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.55;
+.work-venue {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  color: color-mix(in srgb, var(--subtle) 65%, transparent);
+  font: 400 10px/1.4 var(--sans);
+  letter-spacing: .05em;
+  text-transform: uppercase;
 }
 
-/* ---- Hover preview card ------------------------------------------------------ */
+.work-blurb {
+  grid-column: 1 / -1;
+  margin: 3px 0 4px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.56;
+}
+
+.work-empty {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font: italic 16px/1.6 var(--serif);
+}
+
+/* ---- Hover preview card -------------------------------------------------- */
 
 .preview-card {
   position: fixed;
   z-index: 70;
   width: var(--preview-width);
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
-  border-radius: 10px;
-  background: var(--paper);
-  box-shadow: 0 18px 40px var(--shadow);
+  border: 1px solid color-mix(in srgb, var(--line) 32%, transparent);
+  border-radius: 14px;
+  background-color: color-mix(in srgb, var(--paper) 46%, transparent);
+  background-image: var(--glass-sheen);
+  -webkit-backdrop-filter: blur(8px) saturate(185%) contrast(1.04);
+  backdrop-filter: blur(8px) saturate(185%) contrast(1.04);
+  box-shadow: 0 12px 32px -12px var(--shadow);
   opacity: 0;
   visibility: hidden;
   transform: translateY(4px);
   pointer-events: none;
-  transition: opacity 160ms ease, transform var(--motion-ui) var(--ease-out), visibility 0s 160ms;
+  transition: opacity 180ms ease, transform var(--motion-ui) var(--ease-out), visibility 0s 180ms;
 }
 
 .preview-card.is-visible {
   opacity: 1;
   visibility: visible;
   transform: none;
-  transition: opacity 160ms ease, transform var(--motion-ui) var(--ease-out);
+  transition: opacity 180ms ease, transform var(--motion-ui) var(--ease-out);
 }
 
 .preview-card-media {
   aspect-ratio: 16 / 9;
   display: grid;
   place-items: center;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
-  background: var(--surface);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 24%, transparent);
+  background: transparent;
 }
 
 .preview-card-media img {
@@ -374,15 +505,30 @@ a.work-title:focus-visible {
   object-fit: cover;
 }
 
-/* A paper shows its first page, upright and whole. */
+/* A paper shows its first page, upright and whole, with no text footer. */
 .preview-card[data-kind="paper"] .preview-card-media {
   aspect-ratio: 3 / 4;
   padding: 14px;
+  border-bottom: 0;
 }
 
 .preview-card[data-kind="paper"] .preview-card-media img {
   object-fit: contain;
   box-shadow: 0 2px 10px var(--shadow);
+}
+
+.preview-card[data-kind="paper"] .preview-card-body {
+  display: none;
+}
+
+/* A project shows a screenshot of the running demo, matching the preview column width
+   so the 56px gap beside the list stays consistent across all pages. */
+.preview-card[data-kind="project"] .preview-card-media {
+  aspect-ratio: 16 / 10;
+}
+
+.preview-card[data-kind="project"] .preview-card-media img {
+  object-position: top center;
 }
 
 .preview-card-body {
@@ -414,72 +560,6 @@ a.work-title:focus-visible {
   -webkit-line-clamp: 4;
 }
 
-/* ---- Field: keep it in the margins, away from the column ------------------ */
-
-.index-page .field-canvas {
-  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, .55) 0%, rgba(0, 0, 0, .25) 35%, rgba(0, 0, 0, .55) 70%, #000 100%);
-  mask-image: linear-gradient(90deg, rgba(0, 0, 0, .55) 0%, rgba(0, 0, 0, .25) 35%, rgba(0, 0, 0, .55) 70%, #000 100%);
-}
-
-/* ---- Narrow screens -------------------------------------------------------- */
-
-@media (max-width: 640px) {
-  .site-header {
-    flex-wrap: wrap;
-    padding-top: 20px;
-    row-gap: 14px;
-  }
-
-  .site-header .field-picker-trigger {
-    width: 32px;
-    height: 32px;
-  }
-
-  .site-header nav {
-    order: 3;
-    width: 100%;
-    justify-content: flex-start;
-    margin-left: 0;
-    margin-right: 0;
-  }
-
-  .theme-button {
-    margin-left: auto;
-  }
-
-  .home-about p {
-    font-size: 17px;
-  }
-
-  .work-date {
-    font-size: 12px;
-  }
-}
-
-/* The first page already carries the title and abstract. */
-.preview-card[data-kind="paper"] .preview-card-title,
-.preview-card[data-kind="paper"] .preview-card-text {
-  display: none;
-}
-
-.preview-card[data-kind="paper"] .preview-card-meta {
-  margin: 0;
-}
-
-/* A project shows a screenshot of the running demo. */
-.preview-card[data-kind="project"] {
-  width: 340px;
-}
-
-.preview-card[data-kind="project"] .preview-card-media {
-  aspect-ratio: 16 / 10;
-}
-
-.preview-card[data-kind="project"] .preview-card-media img {
-  object-position: top center;
-}
-
-/* Switching between entries cross-fades the content in place. */
 .preview-card.is-swapping .preview-card-media,
 .preview-card.is-swapping .preview-card-body {
   animation: preview-swap 200ms ease;
@@ -489,16 +569,7 @@ a.work-title:focus-visible {
   from { opacity: .35; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .preview-card,
-  .preview-card.is-swapping .preview-card-media,
-  .preview-card.is-swapping .preview-card-body {
-    transition: none;
-    animation: none;
-  }
-}
-
-/* ---- Home side column: currently reading, contact ------------------------- */
+/* ---- Home side column: currently reading, contact ------------------------ */
 
 .index-layout--with-side {
   display: grid;
@@ -510,16 +581,9 @@ a.work-title:focus-visible {
 .side-notes {
   position: relative;
   z-index: 2;
-  padding-top: 6px;
-  /* Right-aligned to the menu's right edge; headings lead, items recede. */
+  padding-top: 9px;
   text-align: right;
   font: 13px/1.6 var(--sans);
-  transition: opacity 160ms ease;
-}
-
-/* The hover preview takes this spot, so the column steps aside for it. */
-body:has(.preview-card.is-visible) .side-notes {
-  opacity: 0;
 }
 
 .side-notes section + section {
@@ -528,8 +592,8 @@ body:has(.preview-card.is-visible) .side-notes {
 
 .side-notes h2 {
   margin: 0 0 8px;
-  color: var(--ink);
-  font: 600 11px/1.4 var(--sans);
+  color: var(--muted);
+  font: 600 10.5px/1.4 var(--sans);
   letter-spacing: .12em;
   text-transform: uppercase;
 }
@@ -547,7 +611,12 @@ body:has(.preview-card.is-visible) .side-notes {
 .side-notes a,
 .side-title {
   font-style: normal;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--subtle) 86%, transparent);
+}
+
+.side-notes section:first-child li > a,
+.side-notes section:first-child .side-title {
+  font-style: italic;
 }
 
 .side-notes a {
@@ -564,7 +633,7 @@ body:has(.preview-card.is-visible) .side-notes {
 
 .side-meta {
   display: block;
-  color: var(--subtle);
+  color: color-mix(in srgb, var(--subtle) 64%, transparent);
   font-size: 12px;
 }
 
@@ -573,6 +642,14 @@ body:has(.preview-card.is-visible) .side-notes {
   color: var(--muted);
   font: italic 14px/1.5 var(--serif);
 }
+
+/* Keep the 2D field quiet over the main column; the GPU field masks in its shader. */
+.index-page .field-canvas:not(.glyph-wind) {
+  -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, .55) 0%, rgba(0, 0, 0, .25) 35%, rgba(0, 0, 0, .55) 70%, #000 100%);
+  mask-image: linear-gradient(90deg, rgba(0, 0, 0, .55) 0%, rgba(0, 0, 0, .25) 35%, rgba(0, 0, 0, .55) 70%, #000 100%);
+}
+
+/* ---- Responsive ---------------------------------------------------------- */
 
 @media (max-width: 1099px) {
   .index-layout--with-side {
@@ -583,8 +660,9 @@ body:has(.preview-card.is-visible) .side-notes {
     display: flex;
     flex-wrap: wrap;
     gap: 28px 56px;
-    padding-top: 0;
-    margin-top: 8px;
+    margin-top: 48px;
+    padding-top: 28px;
+    border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
     text-align: left;
   }
 
@@ -593,6 +671,59 @@ body:has(.preview-card.is-visible) .side-notes {
   }
 }
 
-.side-notes section:first-child li > a,
-.side-notes section:first-child .side-title { font-style: italic; }
+@media (max-width: 640px) {
+  .index-layout {
+    padding-top: 36px;
+    padding-bottom: 64px;
+  }
 
+  .index-intro {
+    margin-bottom: 36px;
+  }
+
+  .home-about {
+    margin-bottom: 44px;
+  }
+
+  .home-about p {
+    font-size: 17px;
+  }
+
+  .work-item {
+    margin: 0 -8px;
+    padding: 8px;
+  }
+
+  .work-stream--mixed .work-item {
+    grid-template-columns: 54px minmax(0, 1fr) 44px;
+    column-gap: 10px;
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .work-stream--mixed .work-title {
+    padding-right: 14px;
+  }
+
+  .work-stream--mixed .work-year-node {
+    padding-right: 8px;
+  }
+
+  .work-stream--mixed .work-item::before,
+  .work-stream--mixed .work-year-node::before {
+    right: 60px;
+  }
+
+  .work-stream--mixed .work-item::after {
+    top: 17px;
+    right: 57px;
+  }
+
+  .work-stream--mixed .work-year-node::after {
+    right: 56px;
+  }
+
+  .work-date {
+    font-size: 12px;
+  }
+}

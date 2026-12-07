@@ -1,9 +1,11 @@
 title: Šimon Šmída
 description: Research, writing, and interactive projects about deep learning, interpretability, and medical AI.
 url: https://simonsmida.github.io
+baseurl: ""
+repository: simonsmida/simonsmida.github.io
 
 # Bump to invalidate cached CSS, scripts, and icons after a deploy.
-version: 109
+version: 113
 
 author:
   name: Šimon Šmída
@@ -37,8 +39,6 @@ defaults:
       permalink: /notes/:title/
 
 exclude:
-  - archive
-  - experiments
   - vendor
   - _templates
   - README.md

@@ -1,23 +1,11 @@
 ---
+layout: default
+nav: writing
+title: Writing
 description: Writing by Šimon Šmída about machine learning, interpretability, and ideas worth understanding.
+redirect_from:
+  - /notes/
 ---
-<!doctype html>
-<html lang="en" data-theme="slate-blue">
-<head>
-  {% include head.html title="Writing" %}
-</head>
-<body class="index-page">
-  {% include site-header.html nav="writing" field=true %}
-
-  <div class="index-layout">
-    <main class="index-main" id="main-content">
-      <h1 class="index-title">Writing</h1>
-      <p class="index-intro">Notes on interpretability, medical AI, and other ideas I wanted to understand.</p>
-      {% include work-list.html show="writing" describe=true %}
-    </main>
-  </div>
-
-  {% include site-footer.html %}
-  {% include scripts.html field=true %}
-</body>
-</html>
+<h1 class="index-title">Writing</h1>
+<p class="index-intro">Notes, thoughts, and essays on things I find interesting or personally relevant at the moment.</p>
+{% include work-list.html show="writing" describe=true %}

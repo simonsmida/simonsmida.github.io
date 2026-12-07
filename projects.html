@@ -1,23 +1,9 @@
 ---
+layout: default
+nav: projects
+title: Projects
 description: Interactive projects by Šimon Šmída about neural networks, interpretability, and dynamical systems.
 ---
-<!doctype html>
-<html lang="en" data-theme="slate-blue">
-<head>
-  {% include head.html title="Projects" %}
-</head>
-<body class="index-page">
-  {% include site-header.html nav="projects" field=true %}
-
-  <div class="index-layout">
-    <main class="index-main" id="main-content">
-      <h1 class="index-title">Projects</h1>
-      <p class="index-intro">Interactive tools for building intuition about neural networks and dynamical systems.</p>
-      {% include work-list.html show="projects" describe=true %}
-    </main>
-  </div>
-
-  {% include site-footer.html %}
-  {% include scripts.html field=true %}
-</body>
-</html>
+<h1 class="index-title">Projects</h1>
+<p class="index-intro">Things I build, from interactive tools and visual explainers to small experiments.</p>
+{% include work-list.html show="projects" describe=true %}

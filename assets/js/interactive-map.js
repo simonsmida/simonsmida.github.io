@@ -45,7 +45,7 @@
   }
 
   function getMapScope(map) {
-    return map.closest(".page__content") || document;
+    return map.closest(".article-content") || document;
   }
 
   function getIgnoredRegionIds(map) {
@@ -129,8 +129,10 @@
     region.setAttribute("aria-disabled", "true");
   }
 
+  const IS_LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+
   function renderTodoTable(map, missingRegions) {
-    if (!missingRegions.length || map.getAttribute("data-map-todo") === "false") {
+    if (!IS_LOCAL || !missingRegions.length || map.getAttribute("data-map-todo") === "false") {
       return;
     }
 

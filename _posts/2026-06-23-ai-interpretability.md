@@ -14,7 +14,7 @@ categories: [notes]
 card_excerpt: "AI interpretability is not one problem, but a family of questions about neural networks and their behavior."
 tldr: "What does it mean to “understand” a neural network? **Interpretability is a family of questions**, from what a model represents and why it makes a prediction to how it computes internally."
 social_image: /assets/notes/2026-06-23-ai-interpretability/social.jpg
-published: true
+published: false
 interactive_map: true
 map_src: /assets/notes/2026-06-23-ai-interpretability/map-interp-hero-interactive.svg
 ---
@@ -31,7 +31,7 @@ Neural networks (NNs) are often described as **black boxes**, but nothing inside
 
 The problem is that **having access to every detail does not mean understanding the system**. We design *how* neural networks learn, not *what* they learn. Training a neural network is therefore closer to *growing* something than programming it. We guide the process, but the internal solution _emerges_ through training. What we end up with are millions or billions of learned parameters that produce useful behavior, without a description of the strategy they implement.
 
-Interpretability and explainability (often used interchangeably) approach this mystery from multiple perspectives. We can ask what a model has learned, how it makes decisions, or when and why it fails. Different questions require different kind of evidence and support differend kinds of claims.
+Interpretability and explainability (often used interchangeably) approach this mystery from multiple perspectives. We can ask what a model has learned, how it makes decisions, or when and why it fails. Different questions require different kinds of evidence and support different kinds of claims.
 
 ---
 

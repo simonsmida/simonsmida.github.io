@@ -53,14 +53,19 @@ def check(destination):
     assert urls, "Sitemap is empty"
     assert len(urls) == len(set(urls)), "Duplicate sitemap URLs"
     titles = set()
+    html_pages = 0
     for url in urls:
         parts = urlsplit(url)
         assert parts.scheme == "https" and not parts.fragment, url
         target = destination / unquote(parts.path).lstrip("/")
         if parts.path.endswith("/"):
             target /= "index.html"
+        assert target.is_file(), f"Missing sitemap target: {target}"
+        if target.suffix.lower() not in {".html", ".htm"}:
+            continue
+        html_pages += 1
         page = Metadata()
-        page.feed(target.read_text())
+        page.feed(target.read_text(encoding="utf-8"))
         assert page.canonicals == [url], f"Canonical differs from sitemap: {url}"
         assert page.title and page.title not in titles, f"Missing/duplicate title: {url}"
         titles.add(page.title)
@@ -76,7 +81,7 @@ def check(destination):
             assert article["datePublished"] and article["dateModified"], url
             assert article["author"]["@id"].endswith("/#person"), url
             assert article["dateModified"] == last_modified[url], f"Sitemap/article update dates disagree: {url}"
-    print(f"PASS: {len(urls)} published pages have unique titles, descriptions, canonical/social URLs, and valid structured data.")
+    print(f"PASS: {html_pages} published HTML pages ({len(urls)} total sitemap URLs) have unique titles, descriptions, canonical/social URLs, and valid structured data.")
 
 
 if __name__ == "__main__":

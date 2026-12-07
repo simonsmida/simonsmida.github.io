@@ -17,7 +17,6 @@
     const amount = clamp01((value - edge0) / (edge1 - edge0));
     return amount * amount * (3 - 2 * amount);
   };
-  const fract = (value) => value - Math.floor(value);
   const gauss = (value, spread) => Math.exp(-(value * value) / (spread * spread));
 
   /* Value noise on an integer lattice, in three dimensions so fields can

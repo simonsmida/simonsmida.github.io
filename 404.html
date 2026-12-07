@@ -1,0 +1,130 @@
+---
+layout: default
+title: "404"
+description: "Page not found."
+permalink: /404.html
+noindex: true
+sitemap: false
+---
+<style>
+  .not-found {
+    min-height: calc(100svh - 280px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    margin: 0 auto;
+    max-width: var(--page);
+  }
+  .index-main:has(.not-found) {
+    max-width: none;
+  }
+  .not-found-art {
+    margin: 0 0 28px;
+    color: var(--accent);
+    font: 500 clamp(10px, 2.3vw, 17px)/1.12 var(--mono);
+    letter-spacing: .04em;
+    user-select: none;
+    white-space: pre;
+  }
+  .not-found .index-intro {
+    margin: 0 0 14px;
+  }
+  .not-found-probe {
+    margin: 0;
+    color: var(--muted);
+    font: 400 16px/1.6 var(--serif);
+    min-height: 1.6em;
+  }
+  .not-found-actions {
+    margin: 28px 0 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 24px;
+    font: 500 13.5px/1.4 var(--sans);
+  }
+  .not-found-actions a,
+  .not-found-actions button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    text-underline-offset: 4px;
+    transition: color var(--motion-micro) ease, text-decoration-color var(--motion-micro) ease;
+  }
+  .not-found-actions button {
+    color: var(--subtle);
+    text-decoration-color: transparent;
+  }
+  .not-found-actions a:hover,
+  .not-found-actions button:hover {
+    color: var(--accent);
+    text-decoration-color: currentColor;
+  }
+</style>
+
+<section class="not-found" aria-labelledby="not-found-heading">
+  <h1 class="visually-hidden" id="not-found-heading">404 — Page not found</h1>
+  <pre class="not-found-art" aria-hidden="true" data-ascii-404>██╗  ██╗ ██████╗ ██╗  ██╗
+██║  ██║██╔═████╗██║  ██║
+███████║██║██╔██║███████║
+╚════██║████╔╝██║╚════██║
+     ██║╚██████╔╝     ██║
+     ╚═╝ ╚═════╝      ╚═╝</pre>
+  <p class="index-intro">This coordinate maps to a dead latent.</p>
+  <p class="not-found-probe" data-probe-line>Activation: 0.000 — no concept fires at this URL.</p>
+  <div class="not-found-actions">
+    <a href="/">← Return home</a>
+    <button type="button" data-probe-again>Re-probe</button>
+  </div>
+</section>
+
+<script>
+  (() => {
+    const lines = [
+      "Activation: 0.000 — no concept fires at this URL.",
+      "KL(expected ‖ actual) = ∞.",
+      "Clever Hans checked the background; nothing here either.",
+      "This page may have been pruned during distillation.",
+      "Out-of-distribution route. Returning to the training manifold is advised."
+    ];
+    const art = document.querySelector("[data-ascii-404]");
+    const out = document.querySelector("[data-probe-line]");
+    const btn = document.querySelector("[data-probe-again]");
+    if (!art || !out || !btn) return;
+
+    const target = art.textContent;
+    const glyphs = ".:;+-=*/<>01";
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let i = 0;
+    let frame = 0;
+
+    function shimmer() {
+      if (reduced.matches) return;
+      cancelAnimationFrame(frame);
+      const start = performance.now();
+      const duration = 240;
+      function step(now) {
+        const progress = Math.min(1, (now - start) / duration);
+        art.textContent = [...target].map((ch) => {
+          if (ch === " " || ch === "\n") return ch;
+          return Math.random() < progress ? ch : glyphs[Math.floor(Math.random() * glyphs.length)];
+        }).join("");
+        if (progress < 1) frame = requestAnimationFrame(step);
+        else art.textContent = target;
+      }
+      frame = requestAnimationFrame(step);
+    }
+
+    btn.addEventListener("click", () => {
+      i = (i + 1) % lines.length;
+      out.textContent = lines[i];
+      shimmer();
+    });
+  })();
+</script>

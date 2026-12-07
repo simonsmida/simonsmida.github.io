@@ -6,6 +6,7 @@
  */
 (() => {
   "use strict";
+
   const vertex = `#version 300 es
 precision highp float;
 precision highp int;
@@ -19,6 +20,9 @@ uniform vec4 zones[64];
 uniform float tail, sweep, evolve;
 uniform int tapCount, wakeCount;
 uniform vec4 taps[6], wakes[48];
+uniform vec4 glass[4];
+uniform float glassStrength[4];
+uniform int glassCount, hoverGlass;
 out vec2 atlasUV;
 out float luminance, blue;
 const vec2 corners[6]=vec2[6](vec2(0,0),vec2(1,0),vec2(1,1),vec2(0,0),vec2(1,1),vec2(0,1));
@@ -82,21 +86,44 @@ void main(){
     if(z>=zoneCount)break;
     vec2 c=(zones[z].xy+zones[z].zw)*.5;
     vec2 halfSize=(zones[z].zw-zones[z].xy)*.5;
-    float qx=max(0.,abs(p.x-c.x)-max(0.,halfSize.x-12.))/45.;
-    float qy=(p.y-c.y)/(halfSize.y+22.);
-    calm=min(calm,1.-.7*exp(-qx*qx-qy*qy));
+    vec2 d=max(vec2(0.),abs(p-c)-halfSize);
+    float fade=smoothstep(0.,14.,length(d));
+    calm=min(calm,mix(.42,1.,fade));
+  }
+  vec2 refractShift=vec2(0.);
+  float lensScale=1.;
+  float caustic=0.;
+  for(int g=0;g<4;g++){
+    if(g>=glassCount)break;
+    float gs=glassStrength[g];
+    if(gs<.002)continue;
+    vec2 gc=(glass[g].xy+glass[g].zw)*.5;
+    vec2 gh=(glass[g].zw-glass[g].xy)*.5;
+    vec2 rel=p-gc;
+    vec2 qg=abs(rel)-gh;
+    float sdf=length(max(qg,0.))+min(max(qg.x,qg.y),0.);
+    if(sdf<0.){
+      /* Strictly interior liquid glass lens: fades smoothly to zero at the exact boundary so glyphs never jump off the edges. */
+      float inside=smoothstep(0.,-12.,sdf);
+      vec2 radial=rel/max(1.,length(rel));
+      refractShift+=radial*(inside*1.4)*gs;
+      lensScale+=(inside*.11)*gs;
+      caustic+=(inside*.14)*gs;
+      if(g==hoverGlass)calm=mix(calm,.52,inside*gs);
+    }
   }
   float shown=max(reveal,clamp(warmth+push,0.,1.));
-  luminance=(min(1.,lit+push)+activity.x)*calm*shown;
+  luminance=(min(1.,lit+push)+activity.x)*(calm+caustic)*shown;
   blue=glow*activity.y*calm;
   int stepIndex=int(floor(clockTime*changeRate*(.6+.8*hash(cell+9.))+hash(cell)*50.+push*5.));
   int glyph=sequence[(int(hash(cell+77.)*997.)+stepIndex)%sequenceLength];
   vec2 corner=corners[gl_VertexID];
   atlasUV=(vec2(glyph%16,glyph/16)+corner)/vec2(16.,6.);
-  vec2 location=gridOrigin+(cell+corner)*cellSize;
-  location+=vec2(sin(age*.3+p.y*.018),cos(age*.2+p.x*.013))*warmth*2.5*viewport/pane;
+  vec2 location=gridOrigin+(cell+.5+(corner-.5)*lensScale)*cellSize;
+  location+=(vec2(sin(age*.3+p.y*.018),cos(age*.2+p.x*.013))*warmth*2.5+refractShift)*viewport/pane;
   gl_Position=vec4(location/viewport*vec2(2.,-2.)+vec2(-1.,1.),0,1);
 }`;
+
   const fragment = `#version 300 es
 precision highp float;
 uniform sampler2D atlas;
@@ -113,20 +140,60 @@ void main(){
   vec3 rgb=mix(inkColor,glowColor,smoothstep(.04,.3,blue));
   color=vec4(rgb*alpha,alpha);
 }`;
-  const original = document.querySelector('[data-field-canvas]');
+
+  const original = document.querySelector("[data-field-canvas]");
   if (!original) return;
-  const canvas = document.createElement('canvas');
-  canvas.className = 'field-canvas glyph-wind';
-  canvas.setAttribute('aria-hidden', 'true');
+
+  const canvas = document.createElement("canvas");
+  canvas.className = "field-canvas glyph-wind";
+  canvas.setAttribute("aria-hidden", "true");
   original.after(canvas);
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let gl, program, texture, frame = 0, width = 0, height = 0, scale = 1;
-  let time = 22, last = 0, painted = 0, taps = [], wakes = [], pointer = null;
-  let layoutDirty = true, zones = [], lost = false;
+
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const MAX_ZONES = 64;
+  const MAX_WAKES = 48;
+  const MAX_TAPS = 6;
+
+  /* Pre-allocated uniform upload buffers (zero per-frame allocations). */
+  const zoneBuf = new Float32Array(MAX_ZONES * 4);
+  const wakeBuf = new Float32Array(MAX_WAKES * 4);
+  const tapBuf = new Float32Array(MAX_TAPS * 4);
+  const glassBuf = new Float32Array(4 * 4);
+  const glassStrengthBuf = new Float32Array(4);
+
+  let gl = null;
+  let program = null;
+  let texture = null;
+  let initialized = false;
+  let failed = false;
+  let lost = false;
+
+  let frame = 0;
+  let resizeTimer = 0;
+  let width = 0;
+  let height = 0;
+  let scale = 1;
+  let time = 22;
+  let last = 0;
+  let painted = 0;
+  let zoneCount = 0;
+  let staticGlassCount = 0;
+  let hoveredGlass = null;
+  let hoverStrength = 0;
+  let hoverRect = null;
+  let hoverTargetRect = null;
+  let previewStrength = 0;
+  let previewRect = null;
+  let taps = [];
+  let wakes = [];
+  let pointer = null;
+  let layoutDirty = true;
+
   const uniforms = new Map();
   const now = () => performance.now() / 1000;
-  const active = () => document.documentElement.dataset.field === 'wind';
-  const loc = name => {
+  const active = () => !failed && document.documentElement.dataset.field === "wind";
+
+  const loc = (name) => {
     if (!uniforms.has(name)) uniforms.set(name, gl.getUniformLocation(program, name));
     return uniforms.get(name);
   };
@@ -134,149 +201,389 @@ void main(){
   const integer = (n, v) => gl.uniform1i(loc(n), v);
   const two = (n, x, y) => gl.uniform2f(loc(n), x, y);
   const four = (n, ...v) => gl.uniform4f(loc(n), ...v);
+
   function compile(type, source) {
     const shader = gl.createShader(type);
-    gl.shaderSource(shader, source); gl.compileShader(shader);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-      const message = gl.getShaderInfoLog(shader); gl.deleteShader(shader); throw new Error(message);
+      const message = gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      throw new Error(message);
     }
     return shader;
   }
+
+  function uploadAtlas() {
+    const atlas = document.createElement("canvas");
+    atlas.width = 16 * 26;
+    atlas.height = 6 * 52;
+    const ctx = atlas.getContext("2d");
+    ctx.font = "400 36px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#fff";
+    for (let i = 0; i < 96; i += 1) {
+      ctx.fillText(String.fromCharCode(32 + i), (i % 16 + .5) * 26, (Math.floor(i / 16) + .5) * 52);
+    }
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
+  }
+
   function setup() {
     uniforms.clear();
-    const vs = compile(gl.VERTEX_SHADER, vertex), fs = compile(gl.FRAGMENT_SHADER, fragment);
-    program = gl.createProgram(); gl.attachShader(program, vs); gl.attachShader(program, fs);
-    gl.linkProgram(program); gl.deleteShader(vs); gl.deleteShader(fs);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    const vs = compile(gl.VERTEX_SHADER, vertex);
+    const fs = compile(gl.FRAGMENT_SHADER, fragment);
+    program = gl.createProgram();
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(program));
+    }
     gl.useProgram(program);
-    texture = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, texture);
+
+    texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    integer('atlas', 0);
-    const chars = '.:;+-=*/<>[]{}()01abcdefxyz';
+    integer("atlas", 0);
+    uploadAtlas();
+
+    const chars = ".:;+-=*/<>[]{}()01abcdefxyz";
     const sequence = new Int32Array(64);
-    [...chars].forEach((c, i) => sequence[i] = c.charCodeAt(0) - 32);
-    gl.uniform1iv(loc('sequence'), sequence); integer('sequenceLength', chars.length);
+    [...chars].forEach((c, i) => { sequence[i] = c.charCodeAt(0) - 32; });
+    gl.uniform1iv(loc("sequence"), sequence);
+    integer("sequenceLength", chars.length);
+
+    initialized = true;
     resize();
   }
-  function resize() {
-    if (lost) return;
-    width = innerWidth; height = innerHeight;
-    scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(8000000 / (width * height)));
-    canvas.width = Math.round(width * scale); canvas.height = Math.round(height * scale);
-    // Oversampled atlas keeps nine-pixel glyphs crisp at fractional display scales.
-    const atlas = document.createElement('canvas'); atlas.width = 16 * 26; atlas.height = 6 * 52;
-    const ctx = atlas.getContext('2d');
-    ctx.font = '400 36px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff';
-    for (let i = 0; i < 96; i++) ctx.fillText(String.fromCharCode(32 + i), (i % 16 + .5) * 26, (Math.floor(i / 16) + .5) * 52);
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
-    layoutDirty = true; refresh();
+
+  function ensureInitialized() {
+    if (initialized || failed) return initialized;
+    try {
+      gl = canvas.getContext("webgl2", {
+        alpha: true,
+        antialias: false,
+        premultipliedAlpha: true,
+        powerPreference: "low-power"
+      });
+      if (!gl) throw new Error("WebGL2 unavailable");
+      setup();
+      return true;
+    } catch (error) {
+      console.warn("Glyph wind renderer unavailable:", error);
+      fallback();
+      return false;
+    }
   }
+
+  function resize() {
+    if (!initialized || lost) return;
+    const nextWidth = innerWidth;
+    const nextHeight = innerHeight;
+    const nextScale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(8000000 / Math.max(1, nextWidth * nextHeight)));
+    if (nextWidth === width && nextHeight === height && Math.abs(nextScale - scale) < .01) return;
+    width = nextWidth;
+    height = nextHeight;
+    scale = nextScale;
+    canvas.width = Math.round(width * scale);
+    canvas.height = Math.round(height * scale);
+    layoutDirty = true;
+    refresh();
+  }
+
+  /* Collect tight line-boxes around actual rendered characters only, merging
+     adjacent inline runs on the same line without spanning empty block gaps. */
+  function collectTextBoxes(root, out) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const raw = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (!node.nodeValue || !node.nodeValue.trim()) continue;
+      if (node.parentElement?.closest(".visually-hidden")) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) {
+        if (r.width > 2 && r.height > 2 && r.bottom > 0 && r.top < height) {
+          raw.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+        }
+      }
+    }
+    raw.sort((a, b) => (Math.abs(a.top - b.top) < 5 ? a.left - b.left : a.top - b.top));
+    for (const r of raw) {
+      const prev = out[out.length - 1];
+      if (prev && Math.abs(prev.top - r.top) < 5 && r.left <= prev.right + 16) {
+        prev.right = Math.max(prev.right, r.right);
+        prev.top = Math.min(prev.top, r.top);
+        prev.bottom = Math.max(prev.bottom, r.bottom);
+      } else {
+        out.push({ ...r });
+      }
+    }
+  }
+
   function readLayout() {
-    zones = [...document.querySelectorAll('.site-header, .site-footer, .hero-copy, .page-intro, .hero-tab-panel-head, .hero-tab-more, .content-card')]
-      .flatMap(el => {
-        const rects = [];
-        if (el.matches('.hero-copy, .page-intro')) {
-          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-          while (walker.nextNode()) {
-            if (!walker.currentNode.textContent.trim()) continue;
-            const range = document.createRange(); range.selectNodeContents(walker.currentNode);
-            rects.push(...range.getClientRects());
-          }
-          el.querySelectorAll('svg, img').forEach(icon => rects.push(icon.getBoundingClientRect()));
-        } else rects.push(el.getBoundingClientRect());
-        const clip = el.closest('.hero-tab-list, .content-list-region, .mobile-tab-section-list')?.getBoundingClientRect();
-        return rects.map(r => [r.left, Math.max(r.top, clip?.top ?? r.top), r.right, Math.min(r.bottom, clip?.bottom ?? r.bottom)]);
-      }).filter(r => r[2] > r[0] && r[3] > r[1] && r[3] > 0 && r[1] < height).slice(0, 64);
+    const boxes = [];
+    document.querySelectorAll(".index-main, .side-notes").forEach((el) => collectTextBoxes(el, boxes));
+    zoneCount = Math.min(MAX_ZONES, boxes.length);
+    for (let i = 0; i < zoneCount; i += 1) {
+      const r = boxes[i];
+      const offset = i * 4;
+      zoneBuf[offset] = r.left - 3;
+      zoneBuf[offset + 1] = r.top - 2;
+      zoneBuf[offset + 2] = r.right + 3;
+      zoneBuf[offset + 3] = r.bottom + 2;
+    }
+
+    /* Static liquid glass surfaces (header, footer); hovered item is animated smoothly per frame. */
+    staticGlassCount = 0;
+    const glassEls = [
+      document.querySelector(".index-page .site-header"),
+      document.querySelector(".index-page .site-credit-footer")
+    ];
+    for (const el of glassEls) {
+      if (!el || staticGlassCount >= 3) continue;
+      const r = el.getBoundingClientRect();
+      if (r.right <= r.left || r.bottom <= r.top || r.bottom <= 0 || r.top >= height) continue;
+      const offset = staticGlassCount * 4;
+      glassBuf[offset] = r.left;
+      glassBuf[offset + 1] = r.top;
+      glassBuf[offset + 2] = r.right;
+      glassBuf[offset + 3] = r.bottom;
+      glassStrengthBuf[staticGlassCount] = 1;
+      staticGlassCount += 1;
+    }
+    if (hoveredGlass) {
+      const r = hoveredGlass.getBoundingClientRect();
+      if (r.right > r.left && r.bottom > r.top) {
+        hoverTargetRect = [r.left, r.top, r.right, r.bottom];
+        if (!hoverRect || hoverStrength < .02) hoverRect = [...hoverTargetRect];
+      }
+    }
     layoutDirty = false;
   }
+
+  function packVec4(list, buf) {
+    for (let i = 0; i < list.length; i += 1) {
+      const item = list[i];
+      const offset = i * 4;
+      buf[offset] = item[0];
+      buf[offset + 1] = item[1];
+      buf[offset + 2] = item[2];
+      buf[offset + 3] = item[3];
+    }
+  }
+
   function draw() {
-    if (lost || !active()) return;
+    if (!initialized || lost || !active()) return;
     if (layoutDirty) readLayout();
-    const wall = now(), dark = document.documentElement.dataset.theme === 'midnight-navy';
-    taps = taps.filter(t => wall - t[2] < 4);
-    wakes = wakes.filter(w => wall - w[2] < 2.4);
-    gl.useProgram(program); gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    two('viewport', canvas.width, canvas.height); two('pane', width, height);
-    two('cellSize', 6.5 * scale, 13 * scale); two('gridOrigin', 0, 0);
-    integer('columns', Math.ceil(width / 6.5));
-    one('seed', 3197); one('clockTime', time); one('wallTime', wall);
-    one('reveal', 1); one('fillRate', .96); one('changeRate', .32);
-    four('flow', .48, 27, 470, 150); four('bending', 105, 360, .49, .4);
-    four('textureShape', .62, .72, .8, .65); four('quiet', 250, 150, 1, .45);
-    four('activity', .025, dark ? .23 : .13, 0, 0);
-    one('tail', .4); one('sweep', .3); one('evolve', 1.5); one('friction', .6);
-    integer('zoneCount', zones.length);
-    if (zones.length) gl.uniform4fv(loc('zones'), new Float32Array(zones.flat()));
-    integer('tapCount', taps.length);
-    integer('wakeCount', wakes.length);
-    if (wakes.length) gl.uniform4fv(loc('wakes'), new Float32Array(wakes.flat()));
-    if (taps.length) gl.uniform4fv(loc('taps'), new Float32Array(taps.flat()));
-    gl.uniform3fv(loc('inkColor'), dark ? [.25, .57, .69] : [.29, .41, .49]);
-    gl.uniform3fv(loc('glowColor'), dark ? [.28, .77, .94] : [.20, .43, .57]);
-    one('inkOpacity', dark ? .72 : .47);
+
+    const wall = now();
+    const dark = document.documentElement.dataset.theme === "midnight-navy";
+
+    if (taps.length) taps = taps.filter((t) => wall - t[2] < 4);
+    if (wakes.length) wakes = wakes.filter((w) => wall - w[2] < 2.4);
+
+    gl.useProgram(program);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+
+    two("viewport", canvas.width, canvas.height);
+    two("pane", width, height);
+    two("cellSize", 6.5 * scale, 13 * scale);
+    two("gridOrigin", 0, 0);
+    integer("columns", Math.ceil(width / 6.5));
+    one("seed", 3197);
+    one("clockTime", time);
+    one("wallTime", wall);
+    one("reveal", 1);
+    one("fillRate", .96);
+    one("changeRate", .32);
+    four("flow", .48, 27, 470, 150);
+    four("bending", 105, 360, .49, .4);
+    four("textureShape", .62, .72, .8, .65);
+    four("quiet", 250, 150, 1, .45);
+    four("activity", .025, dark ? .23 : .13, 0, 0);
+    one("tail", .4);
+    one("sweep", .3);
+    one("evolve", 1.5);
+    one("friction", .6);
+
+    let totalGlass = staticGlassCount;
+    let hoverGlassIndex = -1;
+    if (hoverRect && hoverStrength > .003 && totalGlass < 4) {
+      hoverGlassIndex = totalGlass;
+      const offset = totalGlass * 4;
+      glassBuf[offset] = hoverRect[0];
+      glassBuf[offset + 1] = hoverRect[1];
+      glassBuf[offset + 2] = hoverRect[2];
+      glassBuf[offset + 3] = hoverRect[3];
+      glassStrengthBuf[totalGlass] = hoverStrength;
+      totalGlass += 1;
+    }
+    if (previewRect && previewStrength > .003 && totalGlass < 4) {
+      const offset = totalGlass * 4;
+      glassBuf[offset] = previewRect[0];
+      glassBuf[offset + 1] = previewRect[1];
+      glassBuf[offset + 2] = previewRect[2];
+      glassBuf[offset + 3] = previewRect[3];
+      glassStrengthBuf[totalGlass] = previewStrength;
+      totalGlass += 1;
+    }
+
+    integer("zoneCount", zoneCount);
+    if (zoneCount) gl.uniform4fv(loc("zones"), zoneBuf, 0, zoneCount * 4);
+    integer("glassCount", totalGlass);
+    integer("hoverGlass", hoverGlassIndex);
+    if (totalGlass) {
+      gl.uniform4fv(loc("glass"), glassBuf, 0, totalGlass * 4);
+      gl.uniform1fv(loc("glassStrength"), glassStrengthBuf, 0, totalGlass);
+    }
+    integer("tapCount", taps.length);
+    if (taps.length) {
+      packVec4(taps, tapBuf);
+      gl.uniform4fv(loc("taps"), tapBuf, 0, taps.length * 4);
+    }
+    integer("wakeCount", wakes.length);
+    if (wakes.length) {
+      packVec4(wakes, wakeBuf);
+      gl.uniform4fv(loc("wakes"), wakeBuf, 0, wakes.length * 4);
+    }
+
+    gl.uniform3fv(loc("inkColor"), dark ? [.30, .56, .72] : [.27, .40, .49]);
+    gl.uniform3fv(loc("glowColor"), dark ? [.42, .76, .95] : [.19, .41, .55]);
+    one("inkOpacity", dark ? .70 : .46);
+
     gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, Math.ceil(width / 6.5) * Math.ceil(height / 13));
   }
+
   function tick(ms) {
     frame = 0;
     if (document.hidden || !active() || lost || motion.matches) return;
-    const dt = Math.min((ms - last) / 1000, .06); last = ms; time += dt;
-    if (ms - painted >= (taps.length || wakes.length ? 1000 / 60 : 1000 / 30)) {
-      if (Math.abs(Math.min(devicePixelRatio || 1, 2, Math.sqrt(8000000 / (innerWidth * innerHeight))) - scale) > .01) { resize(); return; }
-      draw(); painted = ms;
+    const dt = Math.min((ms - last) / 1000, .06);
+    last = ms;
+    time += dt;
+    /* Smoothly ease hovered glass refraction in/out and glide between rows. */
+    const targetStrength = hoveredGlass ? 1 : 0;
+    const ease = 1 - Math.exp(-dt * (hoveredGlass ? 11 : 9));
+    hoverStrength += (targetStrength - hoverStrength) * ease;
+    if (hoverStrength < .002 && !hoveredGlass) hoverStrength = 0;
+    if (hoverRect && hoverTargetRect) {
+      const glide = 1 - Math.exp(-dt * 15);
+      for (let i = 0; i < 4; i += 1) hoverRect[i] += (hoverTargetRect[i] - hoverRect[i]) * glide;
+    }
+    /* Smoothly refract behind the hover preview card while visible. */
+    const previewEl = document.querySelector(".preview-card.is-visible");
+    const targetPreview = previewEl ? 1 : 0;
+    previewStrength += (targetPreview - previewStrength) * (1 - Math.exp(-dt * (previewEl ? 11 : 9)));
+    if (previewStrength < .002 && !previewEl) previewStrength = 0;
+    if (previewEl) {
+      const pr = previewEl.getBoundingClientRect();
+      if (pr.right > pr.left && pr.bottom > pr.top) previewRect = [pr.left, pr.top, pr.right, pr.bottom];
+    }
+    /* Cap at 60 fps (14.5 ms avoids skipping frames on 60 Hz displays). */
+    if (ms - painted >= 14.5) {
+      draw();
+      painted = ms;
     }
     frame = requestAnimationFrame(tick);
   }
+
   function refresh() {
-    cancelAnimationFrame(frame); frame = 0;
+    cancelAnimationFrame(frame);
+    frame = 0;
     if (lost || document.hidden || !active()) return;
-    if (motion.matches) { taps = []; wakes = []; pointer = null; }
-    draw(); last = performance.now();
+    if (!ensureInitialized()) return;
+    if (motion.matches) {
+      taps = [];
+      wakes = [];
+      pointer = null;
+    }
+    draw();
+    last = performance.now();
     if (!motion.matches) frame = requestAnimationFrame(tick);
   }
+
   function fallback() {
+    failed = true;
     canvas.hidden = true;
     window.glyphWindFallback = true;
-    original.style.visibility = 'visible';
-    window.dispatchEvent(new Event('site-field-change'));
+    original.style.visibility = "visible";
+    window.dispatchEvent(new Event("site-field-change"));
   }
-  try {
-    gl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'low-power' });
-    if (!gl) throw new Error('WebGL2 unavailable');
-    setup();
-  } catch (error) { console.warn('Glyph wind renderer unavailable:', error); fallback(); return; }
-  window.addEventListener('pointermove', event => {
-    if (motion.matches || !active() || event.pointerType !== 'mouse') return;
-    const t = now(), x = event.clientX, y = event.clientY;
+
+  window.addEventListener("pointermove", (event) => {
+    if (motion.matches || !active() || event.pointerType !== "mouse") return;
+    const t = now();
+    const x = event.clientX;
+    const y = event.clientY;
     if (pointer && t - pointer.t < .2) {
       const distance = Math.hypot(x - pointer.x, y - pointer.y);
       if (distance < 12 || t - pointer.t < .025) return;
-      wakes.push([x, y, t, Math.min(.8, distance / 90)]); wakes = wakes.slice(-32);
+      wakes.push([x, y, t, Math.min(.8, distance / 90)]);
+      if (wakes.length > 32) wakes.shift();
     }
     pointer = { x, y, t };
   }, { passive: true });
-  window.addEventListener('pointerdown', event => {
-    if (motion.matches || !active() || event.button !== 0 || event.target.closest('.content-card, a, button, input, select, textarea')) return;
-    taps.push([event.clientX, event.clientY, now(), .85]); taps = taps.slice(-6);
+
+  window.addEventListener("pointerdown", (event) => {
+    if (motion.matches || !active() || event.button !== 0 || event.target.closest("a, button, input, select, textarea")) return;
+    taps.push([event.clientX, event.clientY, now(), .85]);
+    if (taps.length > MAX_TAPS) taps.shift();
   }, { passive: true });
-  window.addEventListener('resize', resize, { passive: true });
-  window.addEventListener('site-theme-change', refresh);
-  window.addEventListener('site-field-change', refresh);
-  document.addEventListener('visibilitychange', refresh);
-  motion.addEventListener('change', refresh);
-  const invalidate = () => { layoutDirty = true; if (motion.matches) refresh(); };
-  document.addEventListener('scroll', invalidate, { passive: true, capture: true });
-  window.addEventListener('site-layout-change', invalidate);
-  document.addEventListener('transitionend', invalidate);
-  document.fonts.ready.then(invalidate);
-  canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); lost = true; cancelAnimationFrame(frame); });
-  canvas.addEventListener('webglcontextrestored', () => {
+
+  window.addEventListener("resize", () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(resize, 120);
+  }, { passive: true });
+
+  window.addEventListener("site-theme-change", refresh);
+  window.addEventListener("site-field-change", refresh);
+  document.addEventListener("visibilitychange", refresh);
+  motion.addEventListener("change", refresh);
+
+  const invalidate = () => {
+    layoutDirty = true;
+    if (motion.matches) refresh();
+  };
+  document.addEventListener("scroll", invalidate, { passive: true, capture: true });
+  document.fonts?.ready.then(invalidate);
+
+  /* Track hovered list row so the shader refracts glyphs through its glass pill. */
+  const workContainer = document.querySelector(".index-main");
+  if (workContainer) {
+    workContainer.addEventListener("pointerover", (event) => {
+      if (event.pointerType === "touch") return;
+      const item = event.target.closest(".work-item");
+      if (item !== hoveredGlass) {
+        hoveredGlass = item;
+        invalidate();
+      }
+    }, { passive: true });
+    workContainer.addEventListener("pointerleave", () => {
+      if (hoveredGlass) {
+        hoveredGlass = null;
+        invalidate();
+      }
+    }, { passive: true });
+  }
+
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    lost = true;
+    cancelAnimationFrame(frame);
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
     lost = false;
     try { setup(); } catch { fallback(); }
   });
+
+  if (active()) refresh();
 })();

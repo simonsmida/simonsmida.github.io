@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" data-theme="slate-blue">
+<head>
+  {% include head.html title=page.title description=page.description %}
+  <link rel="stylesheet" href="/assets/css/index.css?v={{ site.version }}">
+</head>
+<body class="index-page"{% if page.nav %} data-section="{{ page.nav }}"{% endif %}>
+  {% assign has_field = true %}
+  {% if page.field == false %}{% assign has_field = false %}{% endif %}
+  {% include site-header.html nav=page.nav field=has_field %}
+
+  <div class="index-layout{% if page.with_side %} index-layout--with-side{% endif %}">
+    <main class="index-main{% if page.main_class %} {{ page.main_class }}{% endif %}" id="main-content">
+      {{ content }}
+    </main>
+    {% if page.with_side %}{% include side-notes.html %}{% endif %}
+  </div>
+
+  {% include site-footer.html %}
+  {% include scripts.html field=has_field %}
+</body>
+</html>
