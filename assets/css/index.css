@@ -506,6 +506,7 @@ body:has(.preview-card.is-visible) .side-notes {
 
 .side-notes a,
 .side-title {
+  font-style: normal;
   color: var(--muted);
 }
 
@@ -551,3 +552,6 @@ body:has(.preview-card.is-visible) .side-notes {
     margin-top: 0;
   }
 }
+
+.side-notes section:first-child li > a,
+.side-notes section:first-child .side-title { font-style: italic; }
