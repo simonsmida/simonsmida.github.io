@@ -239,4 +239,25 @@
   initializeBackToTop();
   initializeFieldPicker();
   initializePreviews();
+
+  // External links and files (PDFs etc.) open in a new tab; site pages stay in place.
+  function isExternal(link) {
+    if (!/^https?:$/.test(link.protocol)) return false;
+    if (link.origin !== location.origin) return true;
+    if (/^\/(convolution|interpretability|unet)-demo\//.test(link.pathname)) return true;
+    return /\.(pdf|png|jpe?g|webp|svg|zip)$/i.test(link.pathname);
+  }
+  function markExternalLinks(root) {
+    root.querySelectorAll("a[href]").forEach(function (link) {
+      if (link.hasAttribute("target") || !isExternal(link)) return;
+      link.target = "_blank";
+      link.rel = (link.rel + " noopener noreferrer").trim();
+    });
+  }
+  markExternalLinks(document);
+  new MutationObserver(function (records) {
+    records.forEach(function (r) {
+      r.addedNodes.forEach(function (n) { if (n.nodeType === 1) markExternalLinks(n.parentNode || n); });
+    });
+  }).observe(document.body, { childList: true, subtree: true });
 })();
