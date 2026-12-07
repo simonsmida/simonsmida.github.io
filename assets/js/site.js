@@ -41,6 +41,12 @@
     nextIcon.href = isDark ? icon.dataset.dark : icon.dataset.light;
     icon.replaceWith(nextIcon);
 
+    /* Keep the giscus discussion frame in the same light or dark theme. */
+    document.querySelector("iframe.giscus-frame")?.contentWindow.postMessage(
+      { giscus: { setConfig: { theme: isDark ? "noborder_dark" : "noborder_light" } } },
+      "https://giscus.app"
+    );
+
     remember(THEME_STORAGE_KEY, theme);
     emit("site-theme-change", { theme });
   }
@@ -194,23 +200,36 @@
         element.hidden = !value;
       });
 
-      const column = item.closest("main").getBoundingClientRect();
-      const row = item.getBoundingClientRect();
-      card.style.left = `${column.right + 40}px`;
+      /* One fixed place for every entry: the right of the column, level
+         with the start of the list, and pinned near the top once the list
+         scrolls under it. Only the content changes between entries. */
+      const main = item.closest("main");
+      const column = main.getBoundingClientRect();
+      const list = main.querySelector(".work-stream, .work-list") || main;
+      card.style.left = `${column.right + 56}px`;
+      card.style.top = `${Math.max(32, list.getBoundingClientRect().top)}px`;
+      if (card.classList.contains("is-visible")) {
+        card.classList.remove("is-swapping");
+        void card.offsetWidth;
+        card.classList.add("is-swapping");
+      }
       card.classList.add("is-visible");
-      const height = card.offsetHeight;
-      const top = Math.min(Math.max(16, row.top - 12), window.innerHeight - height - 16);
-      card.style.top = `${top}px`;
     };
+    /* A short grace period lets the pointer move between rows without the
+       card disappearing and reappearing. */
     const hide = () => {
-      hideTimer = window.setTimeout(() => card.classList.remove("is-visible"), 60);
+      hideTimer = window.setTimeout(() => card.classList.remove("is-visible"), 180);
     };
 
     items.forEach((item) => {
       item.addEventListener("pointerenter", () => show(item));
       item.addEventListener("pointerleave", hide);
     });
-    window.addEventListener("scroll", () => card.classList.remove("is-visible"), { passive: true });
+    window.addEventListener("scroll", () => {
+      if (!card.classList.contains("is-visible")) return;
+      const list = document.querySelector(".index-main .work-stream, .index-main .work-list");
+      if (list) card.style.top = `${Math.max(32, list.getBoundingClientRect().top)}px`;
+    }, { passive: true });
   }
 
   /* ---- Startup ----------------------------------------------------------- */

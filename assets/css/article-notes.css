@@ -228,3 +228,28 @@
 .note-toolbar [data-note-discard] {
   color: var(--subtle);
 }
+
+/* Reader discussion (giscus) under the article. */
+.article-discussion {
+  width: min(calc(100% - 48px), 640px);
+  margin: 96px auto 0;
+  scroll-margin-top: 32px;
+}
+
+.article-discussion h2 {
+  margin: 0;
+  color: var(--ink);
+  font: 400 24px/1.2 var(--serif);
+  letter-spacing: -.01em;
+}
+
+.article-discussion-intro {
+  margin: 8px 0 24px;
+  color: var(--muted);
+  font: 14px/1.5 var(--sans);
+}
+
+.article-discussion[data-quote-copied] .article-discussion-intro::after {
+  content: " The passage is copied: paste it into your comment.";
+  color: var(--accent);
+}

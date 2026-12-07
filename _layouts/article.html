@@ -70,10 +70,12 @@
       </nav>
     </details>
 
-    <script type="application/json" id="author-notes" data-slug="{{ page.slug }}">{{ site.data.notes[page.slug] | default: empty | jsonify }}</script>
+    <script type="application/json" id="author-notes" data-slug="{{ page.slug }}"{% if site.giscus.category_id != "" and site.giscus.category_id %} data-discussion{% endif %}>{{ site.data.notes[page.slug] | default: empty | jsonify }}</script>
     <article class="article-content">
       {{ content }}
     </article>
+
+    {% include discussion.html %}
 
     <div class="article-endmatter">
       <div class="back-to-top-wrap">

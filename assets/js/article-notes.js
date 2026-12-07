@@ -374,7 +374,15 @@
   }
 
   let selectionTimer = 0;
-  if (AUTHOR) {
+  /* On the published site, selecting text offers to quote it in the
+     discussion instead (readers comment there, signed in with GitHub). */
+  const DISCUSSION = !AUTHOR && "discussion" in source.dataset && document.getElementById("discussion");
+  if (DISCUSSION) {
+    addButton.querySelector("span").textContent = "Quote in discussion";
+    document.body.append(addButton);
+  }
+
+  if (AUTHOR || DISCUSSION) {
     document.addEventListener("selectionchange", () => {
       window.clearTimeout(selectionTimer);
       selectionTimer = window.setTimeout(placeAddButton, 120);
@@ -382,11 +390,23 @@
   }
 
   addButton.addEventListener("pointerdown", (event) => event.preventDefault());
-  addButton.addEventListener("click", () => {
+  addButton.addEventListener("click", async () => {
     const range = currentRange();
     const quote = range && quoteFromRange(range);
     addButton.hidden = true;
     if (!quote) return;
+    if (DISCUSSION) {
+      const text = `> ${quote.exact.replace(/\s+/g, " ")}\n\n`;
+      try {
+        await navigator.clipboard.writeText(text);
+        DISCUSSION.dataset.quoteCopied = "";
+      } catch {
+        /* Without clipboard access the reader can still copy it by hand. */
+      }
+      getSelection().removeAllRanges();
+      DISCUSSION.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     const note = { id: `n${Date.now().toString(36)}`, ...quote, text: "", created: new Date().toISOString() };
     notes.push(note);
     getSelection().removeAllRanges();

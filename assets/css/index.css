@@ -289,7 +289,7 @@ a.work-title:hover {
 .preview-card {
   position: fixed;
   z-index: 70;
-  width: 280px;
+  width: 300px;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
   border-radius: 10px;
@@ -297,7 +297,7 @@ a.work-title:hover {
   box-shadow: 0 18px 40px var(--shadow);
   opacity: 0;
   visibility: hidden;
-  transform: translateX(-6px);
+  transform: translateY(4px);
   pointer-events: none;
   transition: opacity 160ms ease, transform var(--motion-ui) var(--ease-out), visibility 0s 160ms;
 }
@@ -425,4 +425,23 @@ a.work-title:hover {
 
 .preview-card[data-kind="project"] .preview-card-media img {
   object-position: top center;
+}
+
+/* Switching between entries cross-fades the content in place. */
+.preview-card.is-swapping .preview-card-media,
+.preview-card.is-swapping .preview-card-body {
+  animation: preview-swap 200ms ease;
+}
+
+@keyframes preview-swap {
+  from { opacity: .35; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-card,
+  .preview-card.is-swapping .preview-card-media,
+  .preview-card.is-swapping .preview-card-body {
+    transition: none;
+    animation: none;
+  }
 }

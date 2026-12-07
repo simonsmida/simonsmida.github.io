@@ -1,0 +1,31 @@
+{% comment %}
+  Reader discussion under an article, via giscus (GitHub Discussions on this
+  repository). Readers sign in with GitHub to comment; the site owner can
+  hide, delete or lock anything there. Renders only when configured.
+{% endcomment %}
+{% if site.giscus.category_id != "" and site.giscus.category_id %}
+<section class="article-discussion" id="discussion" aria-labelledby="discussion-title">
+  <h2 id="discussion-title">Discussion</h2>
+  <p class="article-discussion-intro">Questions, corrections, or a note you’d add? Sign in with GitHub to join in.</p>
+  <script>
+    /* Start giscus in the theme the page is already using. */
+    document.currentScript.nextElementSibling.dataset.theme =
+      document.documentElement.dataset.theme === "midnight-navy" ? "noborder_dark" : "noborder_light";
+  </script>
+  <script src="https://giscus.app/client.js"
+    data-repo="{{ site.giscus.repo }}"
+    data-repo-id="{{ site.giscus.repo_id }}"
+    data-category="{{ site.giscus.category }}"
+    data-category-id="{{ site.giscus.category_id }}"
+    data-mapping="pathname"
+    data-strict="1"
+    data-reactions-enabled="1"
+    data-emit-metadata="0"
+    data-input-position="top"
+    data-theme="noborder_light"
+    data-lang="en"
+    data-loading="lazy"
+    crossorigin="anonymous"
+    async></script>
+</section>
+{% endif %}

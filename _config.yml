@@ -46,3 +46,13 @@ exclude:
   - docs
   - Gemfile
   - Gemfile.lock
+
+# Reader discussion under articles (giscus, backed by GitHub Discussions on
+# this repository). It renders only once category_id is filled in: enable
+# Discussions on the repo, install https://github.com/apps/giscus, then take
+# the ids from https://giscus.app.
+giscus:
+  repo: simonsmida/simonsmida.github.io
+  repo_id: R_kgDOMwZCbA
+  category: Announcements
+  category_id: ""
