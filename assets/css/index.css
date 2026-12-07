@@ -146,21 +146,21 @@ button.site-mark-button[aria-expanded="true"] {
   margin: 0;
   padding: 0 20px 32px;
   text-align: center;
-  font-size: 12px;
+  font-size: 10.5px;
   line-height: 1.5;
+  letter-spacing: .01em;
   color: var(--muted);
+  opacity: .6;
 }
 
 .site-credit-footer p { margin: 0; }
 
 .site-credit-footer a {
   color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  text-decoration-thickness: 1px;
+  text-decoration: none;
 }
 
-.site-credit-footer a:hover { color: var(--ink); }
+.site-credit-footer a:hover { text-decoration: underline; text-underline-offset: 2px; }
 
 /* ---- Layout ------------------------------------------------------------- */
 
