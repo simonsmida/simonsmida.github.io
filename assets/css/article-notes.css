@@ -1,4 +1,4 @@
-/* Reader notes: highlights in the text, cards in the right margin. */
+/* Margin notes: highlights in the text, notes in the right margin. */
 
 .note-highlight {
   padding: 0 1px;
@@ -191,4 +191,40 @@
 @media print {
   .note-ui { display: none; }
   .note-highlight { background: none; box-shadow: none; }
+}
+
+/* Local preview only: unpublished changes and the copy button. */
+.note-toolbar {
+  position: fixed;
+  z-index: 95;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 10px 28px var(--shadow);
+  color: var(--muted);
+  font: 12px/1.4 var(--sans);
+}
+
+.note-toolbar[hidden],
+.note-toolbar button[hidden] {
+  display: none;
+}
+
+.note-toolbar button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  font: 600 12px/1.4 var(--sans);
+}
+
+.note-toolbar [data-note-discard] {
+  color: var(--subtle);
 }

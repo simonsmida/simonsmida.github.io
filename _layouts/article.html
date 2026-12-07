@@ -70,6 +70,7 @@
       </nav>
     </details>
 
+    <script type="application/json" id="author-notes" data-slug="{{ page.slug }}">{{ site.data.notes[page.slug] | default: empty | jsonify }}</script>
     <article class="article-content">
       {{ content }}
     </article>
