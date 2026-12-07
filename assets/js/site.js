@@ -205,9 +205,10 @@
          scrolls under it. Only the content changes between entries. */
       const main = item.closest("main");
       const column = main.getBoundingClientRect();
-      const list = main.querySelector(".work-stream, .work-list") || main;
+      /* Level with the page title (or the intro line on the home page). */
+      const list = main.querySelector(".index-title, .index-intro") || main;
       card.style.left = `${main.closest(".index-layout").getBoundingClientRect().right - card.offsetWidth}px`;
-      card.style.top = `${Math.max(32, list.getBoundingClientRect().top)}px`;
+      card.style.top = `${Math.max(32, list.getBoundingClientRect().top + 4)}px`;
       if (card.classList.contains("is-visible")) {
         card.classList.remove("is-swapping");
         void card.offsetWidth;
@@ -227,8 +228,8 @@
     });
     window.addEventListener("scroll", () => {
       if (!card.classList.contains("is-visible")) return;
-      const list = document.querySelector(".index-main .work-stream, .index-main .work-list");
-      if (list) card.style.top = `${Math.max(32, list.getBoundingClientRect().top)}px`;
+      const list = document.querySelector(".index-main .index-title, .index-main .index-intro");
+      if (list) card.style.top = `${Math.max(32, list.getBoundingClientRect().top + 4)}px`;
     }, { passive: true });
   }
 
