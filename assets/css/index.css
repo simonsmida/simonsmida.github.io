@@ -45,12 +45,17 @@
 
 /* ---- Home: about --------------------------------------------------------- */
 
+body[data-section="about"] .index-layout {
+  padding-top: clamp(36px, 5.5vh, 64px);
+  padding-bottom: 32px;
+}
+
 .home-main .index-intro {
-  margin-bottom: 34px;
+  margin-bottom: 32px;
 }
 
 .home-about {
-  margin-bottom: 64px;
+  margin-bottom: 48px;
 }
 
 .home-about p {
@@ -517,6 +522,22 @@ body[data-section="projects"] .work-item:has(a.work-title:focus-visible)::before
   box-shadow: 0 2px 10px var(--shadow);
 }
 
+/* On About, frame the top of the paper (title + abstract) so the card fits
+   comfortably below Currently reading & Contact without extending the page. */
+body[data-section="about"] .preview-card[data-kind="paper"] .preview-card-media {
+  aspect-ratio: 4 / 3;
+  height: 225px;
+  padding: 0;
+  overflow: hidden;
+}
+
+body[data-section="about"] .preview-card[data-kind="paper"] .preview-card-media img {
+  min-height: 0;
+  object-fit: cover;
+  object-position: top center;
+  box-shadow: none;
+}
+
 .preview-card[data-kind="paper"] .preview-card-body {
   display: none;
 }
@@ -672,26 +693,36 @@ body[data-section="projects"] .work-item:has(a.work-title:focus-visible)::before
 }
 
 @media (max-width: 640px) {
-  .index-layout {
-    padding-top: 36px;
-    padding-bottom: 64px;
+  .index-layout,
+  body[data-section="about"] .index-layout {
+    padding-top: 40px;
+    padding-bottom: 72px;
   }
 
   .index-intro {
+    margin-bottom: 38px;
+  }
+
+  .home-main .index-intro {
     margin-bottom: 36px;
   }
 
   .home-about {
-    margin-bottom: 44px;
+    margin-bottom: 56px;
   }
 
   .home-about p {
     font-size: 17px;
+    line-height: 1.66;
+  }
+
+  .home-about p + p {
+    margin-top: 16px;
   }
 
   .work-item {
     margin: 0 -8px;
-    padding: 8px;
+    padding: 10px 8px;
   }
 
   .work-stream--mixed .work-item {
@@ -715,7 +746,7 @@ body[data-section="projects"] .work-item:has(a.work-title:focus-visible)::before
   }
 
   .work-stream--mixed .work-item::after {
-    top: 17px;
+    top: 19px;
     right: 57px;
   }
 
@@ -725,5 +756,27 @@ body[data-section="projects"] .work-item:has(a.work-title:focus-visible)::before
 
   .work-date {
     font-size: 12px;
+  }
+
+  .side-notes {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 36px;
+    margin-top: 56px;
+    padding-top: 36px;
+  }
+
+  .side-notes h2 {
+    margin-bottom: 10px;
+  }
+
+  .side-notes section:last-child ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+  }
+
+  .side-notes section:last-child li + li {
+    margin-top: 0;
   }
 }
